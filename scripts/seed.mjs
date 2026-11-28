@@ -188,6 +188,8 @@ await sql.begin(async (tx) => {
       values (${slug}, ${name}, ${realityTv}, ${countryId[cc]}, ${knownFor}, ${bio}, ${tx.json([{ label: 'Fan page', url: `https://example.com/${slug}` }])}, ${owner ? uid(owner) : null})
       on conflict (slug) do nothing`
     await tx`update talent set bio = ${bio}, user_id = ${owner ? uid(owner) : null} where slug = ${slug} and user_id is null and (bio is null or bio = 'Housemate')`
+    // Older local databases carry a real show name here; demo data must stay fictional.
+    await tx`update talent set known_for = ${knownFor} where slug = ${slug} and known_for is distinct from ${knownFor}`
   }
   const talentId = Object.fromEntries((await tx`select id, slug from talent`).map(r => [r.slug, r.id]))
 
