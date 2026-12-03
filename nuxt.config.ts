@@ -15,7 +15,6 @@ export default defineNuxtConfig({
     authRateLimitEnabled: true,
     cronSecret: '',
   },
-  routeRules: { '/docs/**': { redirect: '/' } },
   nitro: {
     errorHandler: '~~/server/error-handler.ts',
   },
