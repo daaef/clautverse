@@ -16,7 +16,7 @@ function toggle() {
       <button type="button" class="docs-icon-btn docs-burger" aria-label="Toggle navigation" @click="emit('toggle-nav')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
       </button>
-      <NuxtLink to="/" class="docs-logo" aria-label="Clautverse API Explorer">
+      <NuxtLink to="/docs" class="docs-logo" aria-label="Clautverse API Explorer">
         <img src="/clautverse-ghost.png" alt="" class="docs-logo-img">
         <span class="docs-logo-text">Clautverse <span class="docs-logo-sub">API</span></span>
       </NuxtLink>

@@ -34,7 +34,7 @@ Earlier rulings still stand. Lane codes: `rider`, `fandom_builder`, `builder`, `
 
 - `server/` is the API, and `tests/` holds the unit and end-to-end tests.
 - `openapi/clautverse.yaml` is the API contract.
-- The API Explorer page is the only web page. It's interactive and reads the contract.
+- The API Explorer lives at `/docs`. It's interactive and reads the contract. The home page is at `/`.
 
 ## Task list (in order)
 
