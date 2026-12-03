@@ -2,11 +2,11 @@
 
 **In one line:** a single Nuxt project that serves the Clautverse API, built to the designer's Ecosystem PRD.
 
-Updated 2026-11-21. The old 25-file plan set is in git history at commit `6aec313` (`docs/mvp/`).
+Updated 2026-12-03. The old 25-file plan set is in git history at commit `6aec313` (`docs/mvp/`).
 
 ## Sources, in order of authority
 
-1. `docs/specs/ecosystem-prd.md` is the designer's PRD. **It wins every conflict.**
+1. `docs/specs/ecosystem-prd.md` is the designer's PRD. **It wins every conflict, except where the owner has decided otherwise in the table below** (decision 4).
 2. `docs/specs/meeting-backend-prd.md` is derived from the meeting notes. Use it for launch context only (for example, Reality TV first).
 3. `docs/specs/devin-guide-prompt.md` is history. It explains why the code had a TV catalog and claims.
 
@@ -17,7 +17,7 @@ Updated 2026-11-21. The old 25-file plan set is in git history at commit `6aec31
 | 1 | Categories | Keep. Reality TV is the only active category at launch. This is a data setting, not code. |
 | 2 | Shows and seasons | **Remove.** The PRD doesn't mention them. Each Star has a category, an optional country, and a "known for" line (e.g. "Housemate, Season 2 · 2025") to tell same-name Stars apart. |
 | 3 | Country | Keep the table, for the Star application only. Remove it from fan onboarding. |
-| 4 | Identity claims | **Remove.** The PRD says "no separate claim flow." |
+| 4 | Identity claims | **Keep** (owner, changed 2026-12-03; was "Remove"). A real Star can claim the Star profile made for them: they send evidence links, an admin verifies, and they then own the profile. This overrides the PRD's "no separate claim flow". |
 | 5 | Established Star type | Later. Not needed for the pilot. |
 | 6 | Originals | Keep as built: the first 100 members get a number, retired forever when they leave. Ask the designer what "Originals" means on the Star side. |
 | 7 | Lanes | 6 lanes. A second lane unlocks at Supporter tier. Lane changes stay an open question. |
@@ -44,7 +44,7 @@ Earlier rulings still stand. Lane codes: `rider`, `fandom_builder`, `builder`, `
 | 2 | Remove the guide app and the guide pages. Keep the API Explorer. | Done |
 | 2b | API Explorer shows sample data for every parameter, header and body field | Done |
 | 2c | Small fixes (owner yes, 2026-11-22): remove the two contract-only badge routes (`PATCH /api/admin/badges`, `POST /api/admin/badges/{id}`); renumber member-reinstate to ADM-19; add a "Raw" free-text switch to Explorer cards; optional `countryId` on Star applications, copied to the Star on accept | To do |
-| 3 | Remove identity claims (decision 4) | To do |
+| 3 | ~~Remove identity claims~~ Keep identity claims (decision 4). Already built and tested; nothing to remove. | Done (kept) |
 | 4 | Remove shows and seasons. Onboarding becomes categories plus favourite Stars. Stars get a category. (Decisions 2, 3) | Done |
 | 5 | Seed fictional pilot data (no real people or brands) | Done (2026-11-28) |
 | 6 | 64 KB request-body cap | To do, security review |
@@ -59,3 +59,4 @@ Earlier rulings still stand. Lane codes: `rider`, `fandom_builder`, `builder`, `
 - **Reviewer (fresh Opus 5.5)** checks security work (auth, XP, admin, input limits) and big changes.
 - **Explorer (Sonnet 5.5)** handles searches across many files. **Haiku 5.5** handles renames and doc upkeep.
 - Every change: the tests pass before it's committed, and this file's task table is updated in the same commit.
+- No task may remove something that is already done and working, unless the owner decides so and it is recorded in the decisions table.
