@@ -17,6 +17,14 @@ pnpm db:migrate && pnpm db:seed
 pnpm dev                        # http://localhost:3000/api/health
 ```
 
+### Demo data
+
+`pnpm db:seed` loads a fictional demo world (no real people or brands). Safe to re-run.
+
+- **Log in** as any demo user with password `DemoPass123!`, e.g. `tunde@demo.clautverse.test` (fan), `ada_official@demo.clautverse.test` (Star), `demo_admin@demo.clautverse.test` (admin).
+- **What's in it:** 3 active communities and 1 vetoed, drops of every type and audience, replies and likes, missions with approved / waiting / rejected proofs, XP, badges, watch parties (upcoming, live, ended, cancelled), plus admin queues with pending Star applications and open reports.
+- The full list is at the top of `scripts/seed.mjs`.
+
 Without `NUXT_MAILTRAP_API_TOKEN`, verification and password-reset emails are printed to the server console.
 
 ## Checks
