@@ -993,10 +993,152 @@ paths:
             example:
               missionXpMin: 10
               missionXpMax: 200
+  /api/auth/email-otp/request-password-reset:
+    post:
+      operationId: AUTH_04_post_api_auth_email_otp_request_password_reset
+      summary: 'AUTH-04 Password reset by code: request (Better Auth emailOTP)'
+      description: Emails a 6-digit reset code. Always answers 200, whether or not the email has an account.
+      tags:
+        - AUTH
+      x-route-id: AUTH-04
+      x-status: implemented
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  example: ada.fan@example.com
+                  format: email
+              required:
+                - email
+            example:
+              email: ada.fan@example.com
+  /api/auth/email-otp/reset-password:
+    post:
+      operationId: AUTH_04_post_api_auth_email_otp_reset_password
+      summary: 'AUTH-04 Password reset by code: confirm (Better Auth emailOTP)'
+      description: Sets a new password with the emailed code. Signs the user out everywhere and marks the email verified.
+      tags:
+        - AUTH
+      x-route-id: AUTH-04
+      x-status: implemented
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  example: ada.fan@example.com
+                  format: email
+                otp:
+                  type: string
+                  example: '482913'
+                  description: The 6-digit code from the email (expires after 10 minutes; 5 attempts)
+                password:
+                  type: string
+                  example: n3w-Passw0rd!
+                  minLength: 8
+                  maxLength: 128
+              required:
+                - email
+                - otp
+                - password
+            example:
+              email: ada.fan@example.com
+              otp: '482913'
+              password: n3w-Passw0rd!
+  /api/auth/email-otp/send-verification-otp:
+    post:
+      operationId: AUTH_04b_post_api_auth_email_otp_send_verification_otp
+      summary: 'AUTH-04b Email verification by code: send / resend (Better Auth emailOTP)'
+      description: Sends a new 6-digit verification code (sign-up already sends the first one).
+      tags:
+        - AUTH
+      x-route-id: AUTH-04b
+      x-status: implemented
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  example: ada.fan@example.com
+                  format: email
+                type:
+                  type: string
+                  enum:
+                    - email-verification
+                  example: email-verification
+              required:
+                - email
+                - type
+            example:
+              email: ada.fan@example.com
+              type: email-verification
+  /api/auth/email-otp/verify-email:
+    post:
+      operationId: AUTH_04b_post_api_auth_email_otp_verify_email
+      summary: 'AUTH-04b Email verification by code: verify (Better Auth emailOTP)'
+      description: Verifies the email with the 6-digit code and signs the user in (session cookie).
+      tags:
+        - AUTH
+      x-route-id: AUTH-04b
+      x-status: implemented
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  example: ada.fan@example.com
+                  format: email
+                otp:
+                  type: string
+                  example: '482913'
+                  description: The 6-digit code from the email (expires after 10 minutes; 5 attempts)
+              required:
+                - email
+                - otp
+            example:
+              email: ada.fan@example.com
+              otp: '482913'
   /api/auth/request-password-reset:
     post:
       operationId: AUTH_04_post_api_auth_request_password_reset
-      summary: 'AUTH-04 Password reset: request + confirm (Better Auth)'
+      summary: 'AUTH-04 Password reset by emailed link: legacy, the app uses the code flow (Better Auth)'
       tags:
         - AUTH
       x-route-id: AUTH-04
@@ -1028,7 +1170,7 @@ paths:
   /api/auth/reset-password:
     post:
       operationId: AUTH_04_post_api_auth_reset_password
-      summary: 'AUTH-04 Password reset: request + confirm (Better Auth)'
+      summary: 'AUTH-04 Password reset by emailed link: legacy, the app uses the code flow (Better Auth)'
       tags:
         - AUTH
       x-route-id: AUTH-04
@@ -1060,7 +1202,7 @@ paths:
   /api/auth/send-verification-email:
     post:
       operationId: AUTH_04b_post_api_auth_send_verification_email
-      summary: 'AUTH-04b Email verification: verify link + resend (Better Auth)'
+      summary: 'AUTH-04b Email verification by emailed link: legacy, the app uses the code flow (Better Auth)'
       tags:
         - AUTH
       x-route-id: AUTH-04b
@@ -1139,6 +1281,7 @@ paths:
     post:
       operationId: AUTH_01
       summary: AUTH-01 POST /api/auth/sign-up/email (Better Auth)
+      description: Creates the account and emails a 6-digit verification code. Username and date of birth are collected afterwards (Complete Profile).
       tags:
         - AUTH
       x-route-id: AUTH-01
@@ -1169,17 +1312,20 @@ paths:
                 username:
                   type: string
                   example: ada_fan
-                  description: "3-30 characters: a-z, 0-9 or _"
+                  description: "Optional here; normally set later in Complete Profile (PATCH /api/me). 3-30 characters: a-z, 0-9 or _"
+                dateOfBirth:
+                  type: string
+                  example: '1995-05-05'
+                  format: date
+                  description: Optional here; normally set later in Complete Profile (PATCH /api/me). Must be 18 or older.
               required:
                 - name
                 - email
                 - password
-                - username
             example:
               name: Ada Fan
               email: ada.fan@example.com
               password: Passw0rd!123
-              username: ada_fan
   /api/auth/username-check:
     get:
       operationId: AUTH_05
@@ -1203,7 +1349,7 @@ paths:
   /api/auth/verify-email:
     get:
       operationId: AUTH_04b_get_api_auth_verify_email
-      summary: 'AUTH-04b Email verification: verify link + resend (Better Auth)'
+      summary: 'AUTH-04b Email verification by emailed link: legacy, the app uses the code flow (Better Auth)'
       tags:
         - AUTH
       x-route-id: AUTH-04b
@@ -1472,6 +1618,58 @@ paths:
         - CAT
       x-route-id: CAT-02
       x-status: implemented
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/demo/codes:
+    get:
+      operationId: DEMO_01
+      summary: DEMO-01 GET /api/demo/codes?email= (temporary)
+      description: "TEMPORARY, demo mode only (NUXT_PUBLIC_DEMO_MODE=true; answers 404 otherwise) and admin only: sign in as an admin first. Returns the newest unexpired verification code per type for an email (email-verification, forget-password, sign-in, change-email) plus whether the account exists, is verified and has a complete profile. Removed before launch."
+      tags:
+        - DEMO
+      x-route-id: DEMO-01
+      x-status: implemented
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+            format: email
+            example: ada.fan@example.com
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/demo/emails:
+    get:
+      operationId: DEMO_02
+      summary: DEMO-02 GET /api/demo/emails?to=&limit= (temporary)
+      description: "TEMPORARY, demo mode only and admin only (same gate as DEMO-01). Returns the emails the app sent to an address, newest first (subject, text, sentAt), e.g. the sign-up code email. While demo mode is on and no Mailtrap token is set, these stored copies are the only delivery. Removed before launch."
+      tags:
+        - DEMO
+      x-route-id: DEMO-02
+      x-status: implemented
+      parameters:
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: email
+            example: ada.fan@example.com
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
       responses:
         '200':
           description: Success
@@ -1958,6 +2156,7 @@ paths:
     get:
       operationId: AUTH_06
       summary: AUTH-06 GET /api/me
+      description: Returns the signed-in user. profileComplete is false until username and date of birth are set (Complete Profile).
       tags:
         - AUTH
       x-route-id: AUTH-06
@@ -1970,6 +2169,7 @@ paths:
     patch:
       operationId: AUTH_07
       summary: AUTH-07 PATCH /api/me
+      description: Updates username, display name and (once) date of birth. The first username does not start the 30-day change lock.
       tags:
         - AUTH
       x-route-id: AUTH-07
@@ -1994,9 +2194,15 @@ paths:
                   type: string
                   example: Ada
                   maxLength: 50
+                dateOfBirth:
+                  type: string
+                  example: '1995-05-05'
+                  format: date
+                  description: "Complete Profile: set once, must be 18 or older (403 otherwise); later changes return 409."
             example:
               username: ada_fan
               displayName: Ada
+              dateOfBirth: '1995-05-05'
   /api/me/memberships:
     get:
       operationId: COM_05
@@ -3401,6 +3607,7 @@ components:
                 - NOT_FOUND
                 - CONFLICT
                 - INVALID_STATE
+                - PROFILE_INCOMPLETE
                 - ONBOARDING_REQUIRED
                 - FEATURE_DISABLED
                 - PAYLOAD_TOO_LARGE

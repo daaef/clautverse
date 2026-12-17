@@ -34,14 +34,14 @@ function setField(name: string, value: unknown) {
   const next = structuredClone(toRaw(bodyObj.value))
   let o = next as Record<string, unknown>
   for (const k of keys.slice(0, -1)) o = (o[k] ??= {}) as Record<string, unknown>
-  if (value === undefined) delete o[keys.at(-1)!]
+  if (value === undefined) Reflect.deleteProperty(o, keys.at(-1)!)
   else o[keys.at(-1)!] = value
   bodyObj.value = next
   bodyText.value = Object.keys(next).length ? JSON.stringify(next, null, 2) : ''
 }
 watch(bodyText, (txt) => {
   try { const v = txt.trim() ? JSON.parse(txt) : {}; if (v && typeof v === 'object') bodyObj.value = v }
-  catch {}
+  catch { /* ignore invalid JSON while the user is still typing */ }
 })
 const open = ref(false)
 
@@ -100,7 +100,7 @@ async function send() {
     })
     const text = await res.text()
     let pretty = text
-    try { pretty = JSON.stringify(JSON.parse(text), null, 2) } catch {}
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2) } catch { /* non-JSON response: show raw text */ }
     result.value = { status: res.status, ms: Math.round(performance.now() - started), body: pretty }
   }
   catch (e) {

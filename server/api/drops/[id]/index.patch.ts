@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
       if (input.audience) patch.audience = input.audience
       if (input.publishAt) {
         const at = new Date(input.publishAt)
-        if (at <= new Date()) throw apiError('VALIDATION_FAILED', 'publishAt must be in the future.', { fields: { publishAt: 'past' } })
+        if (at <= new Date()) throw apiError('VALIDATION_FAILED', 'Pick a publish time in the future.', { fields: { publishAt: 'past' } })
         Object.assign(patch, { publishAt: at, status: 'scheduled' })
       }
     }

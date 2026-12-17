@@ -1,10 +1,10 @@
 import { betterAuth, getCurrentAdapter } from 'better-auth'
+import { emailOTP } from 'better-auth/plugins'
 import { APIError } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { eq } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 
-export const USERNAME_RE = /^[a-z0-9_]{3,30}$/
 export const RESERVED_USERNAMES = new Set(['admin', 'administrator', 'clautverse', 'support', 'help', 'api', 'root', 'system', 'moderator', 'me'])
 export const DELETION_GRACE_DAYS = 30
 
@@ -19,24 +19,39 @@ function createAuth() {
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
-      minPasswordLength: 8,
-      maxPasswordLength: 128,
+      minPasswordLength: PASSWORD_MIN,
+      maxPasswordLength: PASSWORD_MAX,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
         await sendEmail({ to: user.email, subject: 'Reset your Clautverse password', text: `Reset your password: ${url}\n\nIf you didn't ask for this, ignore this email.` })
       },
     },
+    // Email verification uses a 6-digit code (the plugin replaces the default link email).
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
-      sendVerificationEmail: async ({ user, url }) => {
-        await sendEmail({ to: user.email, subject: 'Confirm your Clautverse email', text: `Confirm your email: ${url}` })
-      },
     },
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: 600,
+        allowedAttempts: 5,
+        overrideDefaultEmailVerification: true,
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          const reset = type === 'forget-password'
+          await sendEmail({
+            to: email,
+            subject: reset ? 'Reset your Clautverse password' : 'Your Clautverse verification code',
+            text: `${reset ? 'Your Clautverse password reset code is' : 'Your Clautverse verification code is'} ${otp}. It expires in 10 minutes.\n\nIf you didn't ask for this, ignore this email.`,
+          })
+        },
+      }),
+    ],
     user: {
       additionalFields: {
-        username: { type: 'string', required: true, input: true },
-        dateOfBirth: { type: 'string', required: true, input: true, returned: false },
+        // Both are optional at sign-up and set later through PATCH /api/me (Complete Profile).
+        username: { type: 'string', required: false, input: true },
+        dateOfBirth: { type: 'string', required: false, input: true, returned: false },
         displayName: { type: 'string', required: false, input: true },
         roles: { type: 'string', required: false, input: false, defaultValue: 'fan' },
         status: { type: 'string', required: false, input: false, defaultValue: 'active' },
@@ -49,22 +64,27 @@ function createAuth() {
       user: {
         create: {
           before: async (input, ctx) => {
-            const username = String(input.username ?? '').trim().toLowerCase()
-            if (!USERNAME_RE.test(username) || RESERVED_USERNAMES.has(username))
-              throw new APIError('BAD_REQUEST', { code: 'VALIDATION_FAILED', message: 'username must be 3-30 characters: a-z, 0-9 or _' })
+            // Sign-up may omit both; when sent they are validated as in PATCH /api/me.
+            const rawUsername = typeof input.username === 'string' ? input.username.trim().toLowerCase() : ''
+            let username: string | null = null
+            if (rawUsername) {
+              if (!USERNAME_RE.test(rawUsername) || RESERVED_USERNAMES.has(rawUsername))
+                throw new APIError('BAD_REQUEST', { code: 'VALIDATION_FAILED', message: 'Usernames are 3-30 characters: letters, numbers or underscores.' })
+              // Query through Better Auth's active transaction: a separate pool connection here
+              // deadlocks the pool when many sign-ups run at once.
+              const adapter = ctx ? await getCurrentAdapter(ctx.context.adapter) : null
+              const taken = adapter
+                ? await adapter.findOne({ model: 'user', where: [{ field: 'username', value: rawUsername }] })
+                : (await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.username, rawUsername)).limit(1))[0]
+              if (taken) throw new APIError('BAD_REQUEST', { code: 'USERNAME_TAKEN', message: 'That username is taken.' })
+              username = rawUsername
+            }
             const dob = input.dateOfBirth
-            if (!isValidIsoDate(dob))
-              throw new APIError('BAD_REQUEST', { code: 'VALIDATION_FAILED', message: 'dateOfBirth must be YYYY-MM-DD' })
-            if (ageOn(dob) < MINIMUM_AGE)
-              throw new APIError('BAD_REQUEST', { code: 'UNDER_MINIMUM_AGE', message: `You must be ${MINIMUM_AGE} or older to join Clautverse.` })
-            // Query through Better Auth's active transaction: a separate pool connection here
-            // deadlocks the pool when many sign-ups run at once.
-            const adapter = ctx ? await getCurrentAdapter(ctx.context.adapter) : null
-            const taken = adapter
-              ? await adapter.findOne({ model: 'user', where: [{ field: 'username', value: username }] })
-              : (await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.username, username)).limit(1))[0]
-            if (taken) throw new APIError('BAD_REQUEST', { code: 'USERNAME_TAKEN', message: 'That username is taken.' })
-            return { data: { ...input, username, roles: 'fan', status: 'active', onboardingStatus: 'not_started' } }
+            if (dob) {
+              const problem = dateOfBirthProblem(dob)
+              if (problem) throw new APIError('BAD_REQUEST', problem)
+            }
+            return { data: { ...input, username, dateOfBirth: dob || null, roles: 'fan', status: 'active', onboardingStatus: 'not_started' } }
           },
         },
       },
@@ -110,6 +130,7 @@ export async function requireUser(event: H3Event, opts: RequireUserOptions = {})
   if (!u || u.status === 'pending_deletion') throw apiError('UNAUTHENTICATED', 'Sign in to continue.')
   if (u.status === 'suspended') throw apiError('ACCOUNT_SUSPENDED', 'This account is suspended.')
   if (verified && !u.emailVerified) throw apiError('EMAIL_NOT_VERIFIED', 'Confirm your email address to continue.')
+  if (onboarded && (!u.username || !u.dateOfBirth)) throw apiError('PROFILE_INCOMPLETE', 'Complete your profile to continue.')
   if (onboarded && u.onboardingStatus !== 'completed') throw apiError('ONBOARDING_REQUIRED', 'Finish onboarding first.')
   event.context.user = u
   return u
@@ -123,6 +144,7 @@ export function toMe(u: DbUser) {
   return {
     id: u.id,
     username: u.username,
+    profileComplete: !!u.username && !!u.dateOfBirth,
     displayName: u.displayName,
     avatarUrl: u.image,
     email: u.email,

@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   const u = await requireUser(event)
   const { communityId, from, to, limit, cursor } = readQuery(event, query)
   if (from && to && (new Date(from) >= new Date(to) || new Date(to).getTime() - new Date(from).getTime() > 90 * 86400_000))
-    throw apiError('VALIDATION_FAILED', 'from must be before to, within 90 days.', { fields: { from: 'invalid_range' } })
+    throw apiError('VALIDATION_FAILED', 'The start date must be before the end date, and the range can be at most 90 days.', { fields: { from: 'invalid_range' } })
   const scope = `feed-${communityId ?? 'all'}`
   const cur = readCursor<{ t: string, id: string }>(cursor, scope)
   const db = useDb()

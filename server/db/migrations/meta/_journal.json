@@ -64,6 +64,20 @@
       "when": 1795304699738,
       "tag": "0008_chief_corsair",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797534654553,
+      "tag": "0009_slim_tomorrow_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797539309740,
+      "tag": "0010_illegal_deathbird",
+      "breakpoints": true
     }
   ]
 }

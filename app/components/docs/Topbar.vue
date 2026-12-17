@@ -6,7 +6,7 @@ onMounted(() => { light.value = document.documentElement.classList.contains('doc
 function toggle() {
   light.value = !light.value
   document.documentElement.classList.toggle('docs-light', light.value)
-  try { localStorage.setItem('clautverse-docs-theme', light.value ? 'light' : 'dark') } catch {}
+  try { localStorage.setItem('clautverse-docs-theme', light.value ? 'light' : 'dark') } catch { /* storage unavailable: theme just won't persist */ }
 }
 </script>
 

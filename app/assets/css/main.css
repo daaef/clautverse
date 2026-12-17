@@ -1,0 +1,116 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme {
+    --color-brand-purple: #b975f6;
+    --color-brand-gold: #fab21f;
+    --color-splash-base: #D9D9D9;
+    --color-splash-purple: #BF8CBD;
+    --color-splash-yellow: #FFE04F;
+    --color-splash-teal: #37C3C1;
+    --color-splash-orange: #FFB075;
+    --font-sans: "Switzer", system-ui, sans-serif;
+    --font-display: "Clash Display", system-ui, sans-serif;
+
+    /* Page title + description pair: the title is ~2.7x the description at every breakpoint
+       (mobile 32/12 = 2.67, desktop 38/14 = 2.71). Use text-title/text-lede together, never mixed with other sizes. */
+    --text-title: 2rem;
+    --text-title--line-height: 1.1;
+    --text-title-lg: 2.375rem;
+    --text-title-lg--line-height: 1.1;
+    --text-lede: 0.75rem;
+    --text-lede--line-height: 1.5;
+    --text-lede-lg: 0.875rem;
+    --text-lede-lg--line-height: 1.5;
+
+    /* Typography from your design */
+    --text-caption: 0.75rem;
+    --text-caption--line-height: 1rem;
+
+    --text-body-sm: 0.875rem;
+    --text-body-sm--line-height: 1.25rem;
+
+    --text-body: 1rem;
+    --text-body--line-height: 1.5rem;
+
+    --text-title: 1.5rem;
+    --text-title--line-height: 1.75rem;
+
+    --text-display: 3rem;
+    --text-display--line-height: 3.625rem;
+}
+
+/* Clash Display for every heading; Switzer (--font-sans) is the body default */
+@layer base {
+    h1, h2, h3, h4, h5, h6 {
+        font-family: var(--font-display);
+    }
+}
+
+:root {
+    /*
+     * Nuxt UI calculates rounded-* utilities from this base:
+     * rounded-md = 12px
+     * rounded-lg = 16px
+     * rounded-xl = 24px
+     */
+    --ui-radius: 0.5rem;
+}
+
+.dark {
+    --ui-primary: #4285f4;
+    --ui-secondary: #ec39f4;
+    --ui-success: #10b981;
+    --ui-warning: #f59e0b;
+    --ui-error: #ef4444;
+
+    --ui-bg: #101014;
+    --ui-bg-muted: #1b1b23;
+    --ui-bg-elevated: #202029;
+    --ui-bg-accented: #272733;
+    --ui-bg-inverted: #f4f4f7;
+
+    --ui-text: #f4f4f7;
+    --ui-text-highlighted: #ffffff;
+    --ui-text-toned: #c7c7d4;
+    --ui-text-muted: #9ea2ae;
+    --ui-text-dimmed: #6b6b7a;
+    --ui-text-inverted: #101014;
+
+    --ui-border: rgb(255 255 255 / 7.84%);
+    --ui-border-muted: rgb(255 255 255 / 7.84%);
+    --ui-border-accented: rgb(255 255 255 / 16%);
+}
+
+/* Shared brand buttons (home hero, get-started, ...) */
+/* Colours from SPLASH_SCREEN.svg */
+.cv-primary-btn {
+  background: linear-gradient(90deg, var(--color-brand-purple) 0%, var(--color-brand-gold) 100%);
+  transition: filter 0.2s ease;
+}
+.cv-primary-btn:hover {
+  filter: brightness(1.08);
+}
+
+/* 1px gradient border + 10% white fill */
+.cv-outline-btn {
+  border: 1px solid transparent;
+  background:
+      linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1)) padding-box,
+      linear-gradient(#1a0f1a, #1a0f1a) padding-box,
+      linear-gradient(90deg, var(--color-brand-purple), var(--color-brand-gold)) border-box;
+  transition: background-color 0.2s ease;
+}
+.cv-outline-btn:hover {
+  background:
+      linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.16)) padding-box,
+      linear-gradient(#1a0f1a, #1a0f1a) padding-box,
+      linear-gradient(90deg, var(--color-brand-purple), var(--color-brand-gold)) border-box;
+}
+
+.cv-gradient-text {
+  background: linear-gradient(90deg, var(--color-brand-purple), var(--color-brand-gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

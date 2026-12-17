@@ -10,8 +10,12 @@ useHead({
 </script>
 
 <template>
-  <div>
+  <UApp>
     <NuxtRouteAnnouncer />
-    <NuxtPage />
-  </div>
+    <AppLoader />
+    <DemoBadge />
+    <NuxtLayout>
+      <NuxtPage />
+    </NuxtLayout>
+  </UApp>
 </template>

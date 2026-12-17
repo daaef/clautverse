@@ -10,9 +10,10 @@ export const user = pgTable('user', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   // Clautverse fields
-  username: text('username').notNull().unique(),
+  // Null until the user finishes Complete Profile (after email verification).
+  username: text('username').unique(),
   displayName: text('display_name'),
-  dateOfBirth: date('date_of_birth').notNull(),
+  dateOfBirth: date('date_of_birth'),
   roles: text('roles').notNull().default('fan'), // comma-separated: fan,talent,admin
   status: text('status', { enum: ['active', 'suspended', 'pending_deletion'] }).notNull().default('active'),
   onboardingStatus: text('onboarding_status', { enum: ['not_started', 'in_progress', 'completed'] }).notNull().default('not_started'),

@@ -1,4 +1,6 @@
 allowBuilds:
   better-sqlite3: false
   esbuild: true
+  # Only runs a harmless Vue-version switch (try/catch); pnpm 11+ fails installs on unapproved build scripts.
+  vue-demi: true
 minimumReleaseAgeExclude: []

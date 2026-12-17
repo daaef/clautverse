@@ -6,7 +6,7 @@ export const pageQuery = { limit: z.coerce.number().int().min(1).max(100).defaul
 export function readCursor<T extends Record<string, unknown>>(cursor: string | undefined, scope: string): T | null {
   if (!cursor) return null
   const data = decodeCursor<T & { s: string }>(cursor, useRuntimeConfig().cursorSecret)
-  if (!data || data.s !== scope) throw apiError('VALIDATION_FAILED', 'Invalid cursor.', { fields: { cursor: 'invalid' } })
+  if (!data || data.s !== scope) throw apiError('VALIDATION_FAILED', 'That page link has expired. Reload and try again.', { fields: { cursor: 'invalid' } })
   return data
 }
 

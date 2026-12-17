@@ -11,6 +11,8 @@ export const testEnv = {
   NUXT_CURSOR_SECRET: 'cursor-secret',
   NUXT_CRON_SECRET: 'test-cron-secret',
   NUXT_AUTH_RATE_LIMIT_ENABLED: 'false',
+  // Demo mode is off unless a test turns it on (the local .env may enable it).
+  NUXT_PUBLIC_DEMO_MODE: 'false',
 }
 
 let n = 0
