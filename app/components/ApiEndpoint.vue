@@ -90,6 +90,11 @@ async function send() {
     headers['Content-Type'] = 'application/json'
     body = bodyText.value
   }
+  else if (!['GET', 'HEAD'].includes(props.method.toUpperCase())) {
+    // Better Auth rejects a POST without a JSON Content-Type (415), even when there is nothing to send.
+    headers['Content-Type'] = 'application/json'
+    body = '{}'
+  }
   const started = performance.now()
   try {
     const res = await fetch(resolvedPath(), {
@@ -161,7 +166,7 @@ const statusClass = computed(() => {
           <small class="docs-param-hint">{{ h.description }}</small>
         </label>
         <p class="docs-param-hint">
-          <code>Content-Type: application/json</code><template v-if="hasBody"> is added for you.</template><template v-else> is not needed (no body).</template>
+          <code>Content-Type: application/json</code><template v-if="hasBody"> is added for you.</template><template v-else-if="method !== 'get'"> is added for you (empty body).</template><template v-else> is not needed (no body).</template>
           Your session cookie is sent automatically once you sign in above.
         </p>
       </div>

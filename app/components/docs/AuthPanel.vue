@@ -85,7 +85,14 @@ async function verify() {
 }
 
 async function signOut() {
-  await $fetch('/api/auth/sign-out', { method: 'POST', credentials: 'same-origin' }).catch(() => {})
+  error.value = ''
+  try {
+    // Better Auth only accepts JSON POSTs, so send an (empty) JSON body: without one there is no Content-Type.
+    await $fetch('/api/auth/sign-out', { method: 'POST', body: {}, credentials: 'same-origin' })
+  }
+  catch (e: unknown) {
+    error.value = (e as { data?: { message?: string } })?.data?.message ?? 'Sign-out failed'
+  }
   await refresh()
 }
 </script>
