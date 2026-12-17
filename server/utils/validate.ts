@@ -22,7 +22,7 @@ export async function readJsonBody<T extends z.ZodType>(event: H3Event, schema: 
     body = await readRawBody(event).then(raw => (raw ? JSON.parse(raw) : {}))
   }
   catch {
-    throw apiError('VALIDATION_FAILED', 'Body must be valid JSON.')
+    throw apiError('VALIDATION_FAILED', 'We couldn\u2019t read your request. Please try again.')
   }
   return parseOrThrow(schema, body)
 }

@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 // ADM-15: the range talents choose mission XP rewards from.
 const body = z.object({ missionXpMin: z.number().int().min(1).max(100_000), missionXpMax: z.number().int().min(1).max(100_000) }).strict()
-  .refine(v => v.missionXpMin <= v.missionXpMax, { message: 'min must not exceed max', path: ['missionXpMin'] })
+  .refine(v => v.missionXpMin <= v.missionXpMax, { message: 'The minimum can\u2019t be higher than the maximum.', path: ['missionXpMin'] })
 
 export default defineEventHandler(async (event) => {
   const admin = await requireAdmin(event)

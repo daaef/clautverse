@@ -28,8 +28,8 @@ export default defineEventHandler(async (event) => {
   rejectMediaIds(input.mediaIds)
   if (!input.body) throw apiError('VALIDATION_FAILED', 'Text drops need a body.', { fields: { body: 'required' } })
   const publishAt = input.publishAt ? new Date(input.publishAt) : null
-  if (publishAt && publishAt <= new Date()) throw apiError('VALIDATION_FAILED', 'publishAt must be in the future.', { fields: { publishAt: 'past' } })
-  if (publishAt && input.publishNow) throw apiError('VALIDATION_FAILED', 'Use publishAt or publishNow, not both.', { fields: { publishAt: 'conflict' } })
+  if (publishAt && publishAt <= new Date()) throw apiError('VALIDATION_FAILED', 'Pick a publish time in the future.', { fields: { publishAt: 'past' } })
+  if (publishAt && input.publishNow) throw apiError('VALIDATION_FAILED', 'Choose a scheduled time or publish now, not both.', { fields: { publishAt: 'conflict' } })
   const comm = await loadVisibleCommunity(input.communityId, u)
   if (!isAdmin(u) && !(await isCommunityOwner(comm, u.id))) throw apiError('FORBIDDEN', 'Only the community\'s talent can post drops.')
   const status = input.publishNow ? 'published' : publishAt ? 'scheduled' : 'draft'

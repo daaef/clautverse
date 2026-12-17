@@ -84,7 +84,7 @@ export async function notifyDropPublished(tx: DbOrTx, d: Drop) {
 
 export const idempotencyHeader = (event: H3Event) => {
   const k = getRequestHeader(event, 'idempotency-key')?.trim()
-  if (k && k.length > 200) throw apiError('VALIDATION_FAILED', 'Idempotency-Key is too long.')
+  if (k && k.length > 200) throw apiError('VALIDATION_FAILED', 'The Idempotency-Key header is too long (200 characters at most).')
   return k || null
 }
 

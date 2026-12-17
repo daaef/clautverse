@@ -2,7 +2,8 @@
 // Session strip for the API Explorer — signs in/out and signs up through the
 // real Better Auth routes so every Try-it request runs as a real user.
 const session = ref<{ user?: { email?: string, name?: string } } | null>(null)
-const mode = ref<'in' | 'up'>('in')
+const mode = ref<'in' | 'up' | 'verify'>('in')
+const code = ref('')
 const email = ref('')
 const password = ref('')
 const name = ref('')
@@ -47,15 +48,38 @@ async function signUp() {
       method: 'POST',
       body: {
         email: email.value, password: password.value, name: name.value,
-        username: username.value, dateOfBirth: dob.value, acceptTerms: terms.value,
+        // Optional: the app collects these later in Complete Profile (PATCH /api/me).
+        ...(username.value ? { username: username.value } : {}),
+        ...(dob.value ? { dateOfBirth: dob.value } : {}),
+        acceptTerms: terms.value,
       },
       credentials: 'same-origin',
     })
-    notice.value = 'Account created — verify the email (dev: click the link in the dev console, or set email_verified=true in the DB), then sign in.'
-    mode.value = 'in'
+    notice.value = 'Account created — enter the 6-digit code from the email (dev: it is printed in the server console).'
+    mode.value = 'verify'
   }
   catch (e: unknown) {
     error.value = (e as { data?: { message?: string } })?.data?.message ?? 'Sign-up failed'
+  }
+  finally { busy.value = false }
+}
+
+async function verify() {
+  busy.value = true
+  error.value = ''
+  try {
+    await $fetch('/api/auth/email-otp/verify-email', {
+      method: 'POST',
+      body: { email: email.value, otp: code.value.trim() },
+      credentials: 'same-origin',
+    })
+    code.value = ''
+    password.value = ''
+    notice.value = ''
+    await refresh() // verifying signs the user in
+  }
+  catch (e: unknown) {
+    error.value = (e as { data?: { message?: string } })?.data?.message ?? 'Verification failed'
   }
   finally { busy.value = false }
 }
@@ -80,7 +104,12 @@ async function signOut() {
         <button type="button" class="docs-mini-btn" :class="{ on: mode === 'in' }" @click="mode = 'in'">Sign in</button>
         <button type="button" class="docs-mini-btn" :class="{ on: mode === 'up' }" @click="mode = 'up'">Sign up</button>
       </div>
-      <template v-if="mode === 'in'">
+      <template v-if="mode === 'verify'">
+        <input v-model="code" class="docs-param-input" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" style="width: 8rem" @keyup.enter="verify">
+        <button type="button" class="docs-send-btn" :disabled="busy || code.trim().length !== 6" @click="verify">{{ busy ? '…' : 'Verify' }}</button>
+        <button type="button" class="docs-mini-btn" @click="mode = 'in'">Skip</button>
+      </template>
+      <template v-else-if="mode === 'in'">
         <input v-model="email" class="docs-param-input" type="email" placeholder="email" autocomplete="email" style="width: 11rem">
         <input v-model="password" class="docs-param-input" type="password" placeholder="password" autocomplete="current-password" style="width: 9rem" @keyup.enter="signIn">
         <button type="button" class="docs-send-btn" :disabled="busy || !email || !password" @click="signIn">{{ busy ? '…' : 'Sign in' }}</button>
@@ -89,10 +118,10 @@ async function signOut() {
         <input v-model="email" class="docs-param-input" type="email" placeholder="email" style="width: 10rem">
         <input v-model="password" class="docs-param-input" type="password" placeholder="password (8+)" autocomplete="new-password" style="width: 7rem">
         <input v-model="name" class="docs-param-input" placeholder="name" style="width: 7rem">
-        <input v-model="username" class="docs-param-input" placeholder="username (a-z0-9_)" style="width: 9rem">
+        <input v-model="username" class="docs-param-input" placeholder="username (optional)" style="width: 9rem">
         <input v-model="dob" class="docs-param-input" type="date" title="date of birth" style="width: 8.5rem">
         <label class="docs-authbar-terms"><input v-model="terms" type="checkbox"> 18+</label>
-        <button type="button" class="docs-send-btn" :disabled="busy || !email || !password || !name || !username || !dob || !terms" @click="signUp">{{ busy ? '…' : 'Sign up' }}</button>
+        <button type="button" class="docs-send-btn" :disabled="busy || !email || !password || !name || !terms" @click="signUp">{{ busy ? '…' : 'Sign up' }}</button>
       </template>
       <span v-if="error" class="docs-response-err">{{ error }}</span>
       <span v-if="notice" class="docs-authbar-note">{{ notice }}</span>
