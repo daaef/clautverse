@@ -14,6 +14,7 @@ function createAuth() {
   return betterAuth({
     baseURL: config.betterAuthUrl,
     secret: config.betterAuthSecret,
+    trustedOrigins: vercelOrigins(),
     basePath: '/api/auth',
     database: drizzleAdapter(db, { provider: 'pg', schema, transaction: true }),
     emailAndPassword: {

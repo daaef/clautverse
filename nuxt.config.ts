@@ -39,5 +39,11 @@ export default defineNuxtConfig({
   },
   nitro: {
     errorHandler: '~~/server/error-handler.ts',
+    // The /docs API Explorer reads these at runtime; bundling them makes it work on serverless hosts (Vercel).
+    serverAssets: [
+      { baseName: 'docs-openapi', dir: './openapi' },
+      { baseName: 'docs-api', dir: './server/api' },
+      { baseName: 'docs-utils', dir: './server/utils' },
+    ],
   },
 })
