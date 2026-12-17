@@ -90,6 +90,11 @@ async function send() {
     headers['Content-Type'] = 'application/json'
     body = bodyText.value
   }
+  else if (!['GET', 'HEAD'].includes(props.method.toUpperCase())) {
+    // Better Auth rejects a POST without a JSON Content-Type (415), even when there is nothing to send.
+    headers['Content-Type'] = 'application/json'
+    body = '{}'
+  }
   const started = performance.now()
   try {
     const res = await fetch(resolvedPath(), {

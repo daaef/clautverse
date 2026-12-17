@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import { setup, url } from '@nuxt/test-utils/e2e'
-import { api, newUser, signUp, sql, testEnv } from './helpers'
+import { api, newUser, signUp, sql, testEnv, verifiedSession } from './helpers'
 
 await setup({ rootDir: fileURLToPath(new URL('../..', import.meta.url)), server: true, browser: false, env: testEnv })
 afterAll(() => sql.end())
@@ -120,5 +120,17 @@ describe('friendly error messages', () => {
 describe('demo endpoint (demo mode off, the default)', () => {
   it('does not exist unless demo mode is on', async () => {
     expect((await api('/api/demo/codes?email=someone@example.com')).status).toBe(404)
+  })
+})
+
+describe('sign out', () => {
+  it('ends the session when sent as a JSON POST', async () => {
+    const { cookie } = await verifiedSession()
+    expect((await api('/api/me', { cookie })).status).toBe(200)
+
+    const out = await api('/api/auth/sign-out', { method: 'POST', cookie, headers: origin, body: {} })
+    expect(out.status).toBe(200)
+    const cleared = out.headers.getSetCookie().map(c => c.split(';')[0]).join('; ')
+    expect((await api('/api/me', { cookie: cleared || 'x=1' })).status).toBe(401)
   })
 })
