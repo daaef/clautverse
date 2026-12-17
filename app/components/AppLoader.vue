@@ -121,6 +121,7 @@ onMounted(async () => {
       <div class="absolute left-[90%] top-[9%] size-[291px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFB075] blur-[102px]" />
     </div>
 
+    <!-- eslint-disable-next-line vue/no-v-html -- SVG is the constant defined above, never user input (injected so the animation restarts on every load) -->
     <div class="clautverse-loader__logo relative" v-html="SVG" />
   </div>
 </template>
