@@ -1,11 +1,12 @@
-import { readFile, readdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
 import { parse } from 'yaml'
 
 // Serves openapi/clautverse.yaml as JSON for the /docs API Explorer, enriched
 // with `xServices` per operation — derived by scanning the real route files
 // and server/utils exports, so it stays accurate as the code changes.
-let cached: { spec: Record<string, unknown>, mtime: number } | null = null
+//
+// The files are read from Nitro server assets (see `nitro.serverAssets` in nuxt.config.ts), not from
+// disk: a serverless deployment (Vercel) does not ship the project folders next to the server.
+let cached: Record<string, unknown> | null = null
 
 const METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options'])
 
@@ -22,6 +23,9 @@ const UTIL_LABELS: Record<string, string> = {
   'notifications.ts': 'Notifications',
   'api-error.ts': 'Error envelope',
   'cron.ts': 'Cron auth',
+  'demo.ts': 'Demo mode (temporary)',
+  'auth-messages.ts': 'Friendly auth errors',
+  'vercel-origins.ts': 'Trusted origins',
   'age.ts': 'Age rules',
   'catalog.ts': 'Catalog domain',
   'community.ts': 'Community domain',
@@ -34,28 +38,27 @@ const UTIL_LABELS: Record<string, string> = {
   'watchParties.ts': 'Watch parties domain',
 }
 
-async function listFiles(dir: string): Promise<string[]> {
-  try {
-    const out: string[] = []
-    for (const e of await readdir(dir, { withFileTypes: true })) {
-      const p = join(dir, e.name)
-      if (e.isDirectory()) out.push(...await listFiles(p))
-      else out.push(p)
-    }
-    return out
+/** Every file of a server-asset mount as `relative/path.ts` → source text. */
+async function readAssets(baseName: string) {
+  const storage = useStorage(`assets:${baseName}`)
+  const files = new Map<string, string>()
+  for (const key of await storage.getKeys()) {
+    const raw = await storage.getItem(key)
+    if (raw == null) continue
+    // Text assets (the .yaml) come back as strings, other files (.ts sources) as raw bytes.
+    files.set(key.replace(/:/g, '/'), typeof raw === 'string' ? raw : new TextDecoder().decode(raw as Uint8Array))
   }
-  catch { return [] }
+  return files
 }
 
 // util filename → exported function names → label, so auto-imported helpers
 // (requireUser, rateLimit, useDb…) can be detected inside route source.
-async function utilExports(utilsDir: string) {
+function utilExports(utils: Map<string, string>) {
   const fnToLabel = new Map<string, string>()
-  for (const file of await listFiles(utilsDir)) {
+  for (const [file, src] of utils) {
     if (!file.endsWith('.ts')) continue
     const name = file.split('/').pop()!
     const label = UTIL_LABELS[name] ?? `${name.replace(/\.ts$/, '')} domain`
-    const src = await readFile(file, 'utf8')
     for (const m of src.matchAll(/export\s+(?:async\s+)?(?:function|const|let)\s+(\w+)/g)) {
       fnToLabel.set(m[1]!, label)
     }
@@ -64,8 +67,8 @@ async function utilExports(utilsDir: string) {
 }
 
 // route filename → OpenAPI path + method. [id] → {id}, index.x → dir, catch-all → prefix.
-function routeKey(file: string, apiDir: string) {
-  const rel = file.slice(apiDir.length).replace(/\.ts$/, '')
+function routeKey(file: string) {
+  const rel = ('/' + file).replace(/\.ts$/, '')
   const segs = rel.split('/').filter(Boolean)
   let method: string | null = null
   const last = segs[segs.length - 1]!
@@ -80,14 +83,13 @@ function routeKey(file: string, apiDir: string) {
   return { path: '/api/' + parts.join('/'), method, catchAll: rel.includes('[...') }
 }
 
-async function servicesPerRoute(apiDir: string, utilsDir: string) {
-  const fnToLabel = await utilExports(utilsDir)
+function servicesPerRoute(api: Map<string, string>, utils: Map<string, string>) {
+  const fnToLabel = utilExports(utils)
   const byOp = new Map<string, Set<string>>() // `${method} ${path}` → labels
   const catchAll: { prefix: string, labels: Set<string> }[] = []
 
-  for (const file of await listFiles(apiDir)) {
+  for (const [file, src] of api) {
     if (!file.endsWith('.ts')) continue
-    const src = await readFile(file, 'utf8')
     const labels = new Set<string>()
     for (const [fn, label] of fnToLabel) {
       if (new RegExp(`\\b${fn}\\b`).test(src)) labels.add(label)
@@ -98,7 +100,7 @@ async function servicesPerRoute(apiDir: string, utilsDir: string) {
     if (/\bauth\.api\b|\[\.{3}all\]/.test(src)) labels.add('Better Auth')
     if (/idempotency|Idempotency-Key/i.test(src)) labels.add('Idempotency')
 
-    const { path, method, catchAll: isCatchAll } = routeKey(file, apiDir)
+    const { path, method, catchAll: isCatchAll } = routeKey(file)
     if (isCatchAll) catchAll.push({ prefix: path.replace(/\/\*$/, '').replace(/\/$/, ''), labels })
     else if (method) {
       const key = `${method} ${path}`
@@ -109,10 +111,10 @@ async function servicesPerRoute(apiDir: string, utilsDir: string) {
 }
 
 async function buildSpec() {
-  const file = join(process.cwd(), 'openapi', 'clautverse.yaml')
-  const spec = parse(await readFile(file, 'utf8')) as Record<string, unknown>
-  const apiDir = join(process.cwd(), 'server', 'api')
-  const { byOp, catchAll } = await servicesPerRoute(apiDir, join(process.cwd(), 'server', 'utils'))
+  const yaml = await useStorage('assets:docs-openapi').getItem<string>('clautverse.yaml')
+  if (!yaml) throw new Error('openapi/clautverse.yaml is not bundled')
+  const spec = parse(String(yaml)) as Record<string, unknown>
+  const { byOp, catchAll } = servicesPerRoute(await readAssets('docs-api'), await readAssets('docs-utils'))
 
   const paths = (spec.paths ?? {}) as Record<string, Record<string, Record<string, unknown>>>
   for (const [path, item] of Object.entries(paths)) {
@@ -129,13 +131,13 @@ async function buildSpec() {
 }
 
 export default defineEventHandler(async () => {
-  const file = join(process.cwd(), 'openapi', 'clautverse.yaml')
   try {
-    const s = await stat(file)
-    if (!cached || cached.mtime !== s.mtimeMs) cached = { spec: await buildSpec(), mtime: s.mtimeMs }
-    return cached.spec
+    // In dev the files change while you work, so only cache in production.
+    if (import.meta.dev || !cached) cached = await buildSpec()
+    return cached
   }
-  catch {
+  catch (err) {
+    console.error('[docs] could not build the OpenAPI spec:', err)
     throw createError({ statusCode: 500, statusMessage: 'OpenAPI spec unavailable' })
   }
 })
