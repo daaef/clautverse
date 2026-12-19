@@ -13,7 +13,7 @@ export default defineNuxtConfig({
       icons: [
         'cv:users', 'cv:users-outline', 'cv:smartlock', 'cv:smartlock-outline', 'cv:magic-star', 'cv:magic-star-outline',
         // App shell: always on screen, so they ship with the page instead of loading one by one.
-        'cv:home', 'cv:discover', 'cv:missions', 'cv:missions-outline', 'cv:more', 'cv:notification', 'cv:user', 'cv:back', 'cv:saved',
+        'cv:home', 'cv:discover', 'cv:missions', 'cv:missions-outline', 'cv:more', 'cv:notification', 'cv:profile', 'cv:back', 'cv:saved',
       ],
     },
   },

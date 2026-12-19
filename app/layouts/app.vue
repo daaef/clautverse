@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The app shell for guests and members. Phone: top bar + bottom tab bar. Desktop (from `lg`): icon rail on
-// the left (with labels from `xl`), one centred column, and a right rail on pages that want it (`rail` meta).
+// The app shell for guests and members. Phone: top bar + bottom tab bar. Desktop (from `lg`): a slim icon rail on
+// the left that shows names on hover, one centred column, and a right rail on pages that want it (`rail` meta).
 const route = useRoute()
 const session = useSession()
 const gate = useAccountGate()
@@ -44,18 +44,26 @@ const moreItems = computed(() => session.value
       { label: 'Create an account', icon: 'i-lucide-user-plus', to: '/auth/sign-up' },
     ]])
 
+// Rail rows: the icon stays put; the name fades in when the rail opens.
+const railItem = 'flex h-12 items-center gap-4 rounded-full px-3.5 font-medium whitespace-nowrap'
+const railLabel = 'opacity-0 transition-opacity duration-150 group-hover/rail:opacity-100 group-focus-within/rail:opacity-100'
+
+// Unread notifications (the dot on the bell). Only asked for when signed in, and only in the browser.
+const { data: unreadData } = useFetch<{ count: number }>('/api/notifications/unread-count', { lazy: true, server: false, immediate: !!session.value })
+const unread = computed(() => (session.value ? unreadData.value?.count ?? 0 : 0))
+
 const itemClass = (active: boolean) => active
   ? 'bg-linear-to-r from-brand-purple to-brand-gold text-white'
   : 'text-muted hover:text-highlighted'
 </script>
 
 <template>
-  <div class="min-h-dvh bg-default text-default lg:pl-20 xl:pl-64">
+  <div class="min-h-dvh bg-default text-default lg:pl-20">
     <!-- Phone: top bar -->
     <header class="sticky top-0 z-30 flex items-center justify-between bg-default/90 px-4 py-3 backdrop-blur lg:hidden">
       <BrandLogo img-class="h-6 w-auto" />
       <!-- Notifications and profile sit together in one rounded outline, as in the design. -->
-      <div class="flex items-center gap-1 rounded-full p-1 ring ring-default">
+      <div class="flex items-center gap-2 rounded-full p-1.5 ring ring-default">
         <UButton
             color="neutral"
             variant="ghost"
@@ -63,8 +71,8 @@ const itemClass = (active: boolean) => active
             aria-label="Notifications"
             @click="gate.run(() => notify.info('Coming soon', 'Notifications are being built.'))"
         >
-          <UIcon name="i-cv-notification" class="size-5" />
-          <span class="absolute top-2 right-2 size-2.5 rounded-full bg-brand-purple" aria-hidden="true" />
+          <UIcon name="i-cv-notification" class="size-6" />
+          <span v-if="unread" class="absolute top-0.5 right-0.5 size-3.5 rounded-full bg-brand-purple" aria-hidden="true" />
         </UButton>
         <UButton
             color="neutral"
@@ -73,49 +81,57 @@ const itemClass = (active: boolean) => active
             aria-label="Profile"
             @click="gate.run(() => notify.info('Coming soon', 'Profiles are being built.'))"
         >
-          <UAvatar icon="i-cv-user" size="sm" />
+          <UIcon name="i-cv-profile" class="size-9 text-white" />
         </UButton>
       </div>
     </header>
 
-    <!-- Desktop: left rail -->
-    <aside class="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col gap-2 border-r border-default bg-default px-3 py-6 lg:flex xl:w-64 xl:px-5">
-      <NuxtLink to="/" aria-label="Clautverse home" class="mb-6 flex h-10 items-center px-2 xl:hidden">
-        <img src="/favicon.png" alt="" class="size-8 rounded-lg">
-      </NuxtLink>
-      <BrandLogo class="mb-6 hidden px-2 xl:block" img-class="h-7 w-auto" />
+    <!-- Desktop: a slim icon rail, as on Instagram. Hovering (or tabbing into) it opens it over the page to show the names. -->
+    <aside
+        class="group/rail fixed inset-y-0 left-0 z-40 hidden w-20 flex-col gap-2 overflow-hidden bg-default px-3 py-6 transition-[width] duration-200 hover:w-64 focus-within:w-64 motion-reduce:transition-none lg:flex"
+        aria-label="Main"
+    >
+      <div class="mb-6 flex h-10 items-center px-2">
+        <!-- The logo mark while the rail is slim; the full logo once it opens. -->
+        <NuxtLink to="/" aria-label="Clautverse home" class="group-hover/rail:hidden group-focus-within/rail:hidden">
+          <img src="/brand/logo-only.svg" alt="" width="31" height="28" class="h-7 w-auto">
+        </NuxtLink>
+        <BrandLogo class="hidden group-hover/rail:block group-focus-within/rail:block" img-class="h-7 w-auto" />
+      </div>
 
       <template v-for="item in nav" :key="item.label">
         <NuxtLink
             v-if="item.to"
             :to="item.to"
-            class="flex h-12 items-center gap-4 rounded-full px-3.5 font-medium"
-            :class="itemClass(isActive(item))"
+            :class="[railItem, itemClass(isActive(item))]"
             :aria-current="isActive(item) ? 'page' : undefined"
         >
           <UIcon :name="iconFor(item)" class="size-6 shrink-0" />
-          <span class="hidden xl:inline">{{ item.label }}</span>
-          <span class="sr-only xl:hidden">{{ item.label }}</span>
+          <span :class="railLabel">{{ item.label }}</span>
         </NuxtLink>
-        <button
-            v-else
-            type="button"
-            class="flex h-12 items-center gap-4 rounded-full px-3.5 font-medium"
-            :class="itemClass(false)"
-            @click="onSoon(item)"
-        >
+        <button v-else type="button" :class="[railItem, itemClass(false)]" @click="onSoon(item)">
           <UIcon :name="iconFor(item)" class="size-6 shrink-0" />
-          <span class="hidden xl:inline">{{ item.label }}</span>
-          <span class="sr-only xl:hidden">{{ item.label }}</span>
+          <span :class="railLabel">{{ item.label }}</span>
         </button>
       </template>
 
+      <button type="button" :class="[railItem, itemClass(false)]" @click="gate.run(() => notify.info('Coming soon', 'Notifications are being built.'))">
+        <span class="relative shrink-0">
+          <UIcon name="i-cv-notification" class="size-6" />
+          <span v-if="unread" class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-brand-purple" aria-hidden="true" />
+        </span>
+        <span :class="railLabel">Notifications<span v-if="unread" class="sr-only"> ({{ unread }} unread)</span></span>
+      </button>
+      <button type="button" :class="[railItem, itemClass(false)]" @click="gate.run(() => notify.info('Coming soon', 'Profiles are being built.'))">
+        <UIcon name="i-cv-profile" class="size-6 shrink-0" />
+        <span :class="railLabel">Profile</span>
+      </button>
+
       <div class="mt-auto">
         <UDropdownMenu :items="moreItems" :content="{ side: 'top', align: 'start' }">
-          <button type="button" class="flex h-12 w-full items-center gap-4 rounded-full px-3.5 font-medium text-muted hover:text-highlighted">
+          <button type="button" :class="[railItem, 'w-full', itemClass(false)]">
             <UIcon name="i-cv-more" class="size-6 shrink-0" />
-            <span class="hidden xl:inline">More</span>
-            <span class="sr-only xl:hidden">More</span>
+            <span :class="railLabel">More</span>
           </button>
         </UDropdownMenu>
       </div>

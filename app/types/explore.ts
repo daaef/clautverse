@@ -10,12 +10,29 @@ export interface CommunityCardData {
   verified: boolean
   subtitle: string | null
   memberCount: number
-  viewerMembership: { status: 'active' | 'left' | 'removed' } | null
+  viewerMembership: { id: string, status: 'active' | 'left' | 'removed', alertsEnabled: boolean, lane: string | null, originalPosition: number | null } | null
 }
 
 export interface CommunityDetail extends CommunityCardData {
   description: string | null
   rules: string | null
+  /** How many Originals-only posts are live (the number on the Originals tab). */
+  originalsPosts: number
+}
+
+export interface MissionItem {
+  id: string
+  communityId: string
+  creator: { id: string, username: string | null, displayName: string | null, avatarUrl: string | null } | null
+  title: string
+  description: string
+  xpReward: number
+  deadline: string | null
+  status: 'pending' | 'approved' | 'rejected' | 'closed' | 'expired'
+  completionPolicy: { review: 'auto' | 'owner', proof: 'none' | 'link' | 'text' }
+  targetCount: number | null
+  completedCount: number
+  viewerCompletion: { status: 'submitted' | 'approved' | 'rejected' } | null
 }
 
 export interface Banner {

@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 
 type Community = typeof schema.community.$inferSelect
 type Membership = typeof schema.membership.$inferSelect
@@ -41,7 +41,10 @@ export const communityDetail = (c: Community, viewer: Membership | null | undefi
 /** `communityDetail` with the community's Star loaded (what every endpoint returning a community should use). */
 export async function communityDetailView(c: Community, viewer: Membership | null | undefined) {
   const owners = await ownerTalents([c])
-  return communityDetail(c, viewer, c.ownerTalentId ? owners.get(c.ownerTalentId) : null)
+  // How many Originals-only posts are live: the number on the Originals tab.
+  const [orig] = await useDb().select({ n: sql<number>`count(*)::int` }).from(schema.drop)
+    .where(and(eq(schema.drop.communityId, c.id), eq(schema.drop.audience, 'originals_only'), liveFilter()))
+  return { ...communityDetail(c, viewer, c.ownerTalentId ? owners.get(c.ownerTalentId) : null), originalsPosts: orig?.n ?? 0 }
 }
 
 /** The Stars that own these communities, by id: load once per page, then pass each one to `communityCard`. */

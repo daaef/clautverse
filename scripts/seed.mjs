@@ -127,6 +127,11 @@ const DROPS = [
   ['ada-4', 'ada', 'ada_official', 'text', 'members', 'published', 0.2, 'Reunion episode tonight. Who is watching with me?', null],
   ['ada-5', 'ada', 'ada_official', 'text', 'members', 'scheduled', -2, 'Big announcement coming Monday!', 'Something big is coming'],
   ['ada-6', 'ada', 'ada_official', 'text', 'members', 'draft', null, 'Draft: thank-you note to the Originals.', null],
+  // Fan posts (written by members, published after the automatic check)
+  ['ada-f1', 'ada', 'tunde', 'text', 'members', 'published', 1, 'Best reunion episode ever, I am still screaming 😂', null],
+  ['ada-f2', 'ada', 'zara', 'text', 'members', 'published', 0.6, 'Made the jollof from the recipe card. My kitchen smells amazing.', null],
+  ['bisi-f1', 'bisi', 'lola', 'text', 'members', 'published', 1.5, 'That finale outfit deserved an award.', null],
+  ['chidi-f1', 'chidi', 'femi', 'text', 'members', 'published', 0.8, 'Episode 1 of the podcast had me crying with laughter.', null],
   ['ada-7', 'ada', 'ada_official', 'text', 'public', 'removed', 5, 'Removed by moderation during the demo story.', null],
   ['bisi-1', 'bisi', 'bisi_official', 'image', 'public', 'published', 5, 'https://cdn.example.com/demo/img/bisi-lookbook.jpg', 'Season 10 lookbook'],
   ['bisi-2', 'bisi', 'bisi_official', 'text', 'members', 'published', 3, 'Vote: which challenge outfit should I recreate next?', null],
@@ -301,6 +306,9 @@ await sql.begin(async (tx) => {
       values (${id(`mission:${key}`)}, ${id(`community:${c}`)}, ${uid(creator)}, ${title}, ${description}, ${xp}, ${deadline === null ? null : ahead(deadline)},
         ${status}, ${review}, ${proof}, ${ago(10)}) on conflict (id) do nothing`
   }
+  // A target on a few missions, for the progress bar on the card.
+  for (const [key, target] of Object.entries({ 'm-ada-2': 1000, 'm-bisi-1': 500, 'm-chidi-1': 200 }))
+    await tx`update mission set target_count = ${target} where id = ${id(`mission:${key}`)}`
   // Approved completions earn XP through the ledger, linked both ways like grantXp does.
   for (const [m, u, status, link, text, reason, days] of COMPLETIONS) {
     const cId = id(`completion:${m}:${u}`)

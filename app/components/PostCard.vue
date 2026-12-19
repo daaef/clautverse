@@ -1,13 +1,24 @@
 <script setup lang="ts">
 import type { DropItem } from '~/types/explore'
 
-defineProps<{ drop: DropItem }>()
+const props = defineProps<{ drop: DropItem, extras?: boolean, shareUrl?: string }>()
 const gate = useAccountGate()
 const notify = useNotify()
 
 // Guests are stopped by the gate; reactions and replies are not wired up yet.
 function react() {
   gate.run(() => notify.info('Coming soon', 'Reactions and replies are being built.'), 'toast')
+}
+// Bookmarks are not built yet; sharing copies (or shares) the link to the community.
+async function share() {
+  const url = `${window.location.origin}${props.shareUrl ?? ''}`
+  try {
+    if (typeof navigator.share === 'function') await navigator.share({ url })
+    else { await navigator.clipboard.writeText(url); notify.success('Link copied') }
+  }
+  catch {
+    // Closed the share sheet or copying was blocked: nothing to report.
+  }
 }
 const authorName = (d: DropItem) => (d.byStar ? d.talent?.name : d.author?.displayName ?? d.author?.username) ?? 'Clautverse fan'
 const authorImage = (d: DropItem) => (d.byStar ? d.talent?.imageUrl : d.author?.avatarUrl) ?? undefined
@@ -51,6 +62,10 @@ const isImage = (d: DropItem) => d.type === 'image' && !!d.body && /^https?:\/\/
         <span>{{ formatCount(drop.replyCount) }}</span>
         <span class="sr-only">replies</span>
       </button>
+      <span v-if="extras" class="ml-auto flex items-center gap-3">
+        <button type="button" class="hover:text-highlighted" aria-label="Bookmark" @click="notify.info('Coming soon', 'Bookmarks are being built.')"><UIcon name="i-cv-saved" class="size-4" /></button>
+        <button type="button" class="hover:text-highlighted" aria-label="Share" @click="share"><UIcon name="i-lucide-share" class="size-4" /></button>
+      </span>
     </footer>
   </article>
 </template>

@@ -10,6 +10,12 @@ export const isLive = (d: Drop, now = new Date()) => (d.status === 'published' |
 export const effectiveStatus = (d: Drop) => (isLive(d) ? 'published' : d.status)
 export const liveFilter = () => and(inArray(schema.drop.status, ['published', 'scheduled']), lte(schema.drop.publishAt, sql`now()`))
 
+/**
+ * SQL: this drop was written by a fan (not the community's Star, not an admin, not unattributed). Needs the drop, the
+ * community's talent and the author user joined in the query, as the timeline does.
+ */
+export const isFanPost = () => sql`(${schema.drop.authorId} is not null and ${schema.drop.authorId} is distinct from ${schema.talent.userId} and coalesce(${schema.user.roles}, '') not like '%super_admin%')`
+
 /** Decisions 7–8: who may see a drop's body. Staff = community owner or admin. */
 export function canSeeDrop(d: Drop, isStaff: boolean, m: Membership | null | undefined) {
   if (isStaff || d.audience === 'public') return true

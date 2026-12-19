@@ -1,52 +1,83 @@
 <script setup lang="ts">
-// Community home. Guests and non-members see the header and the top posts, then a join card;
-// Originals and Missions are for accounts (gated for guests). The API decides what each viewer may read.
-import type { CommunityDetail, DropItem, Page } from '~/types/explore'
+// Community home. Guests and non-members see the header and the top fan posts, then a join card. Members get the full
+// Community tab (live watch, fan posts and the composer), the Originals tab (a locked screen unless they hold an
+// Original number) and Missions. The API decides what each viewer may read; this page only lays it out.
+import type { CommunityDetail, DropItem, MissionItem, Page, WatchPartyItem } from '~/types/explore'
 
 definePageMeta({ layout: 'app', rail: false })
 
 const route = useRoute()
 const slug = String(route.params.slug)
-const { data: community, error } = await useFetch<CommunityDetail>(`/api/communities/slug/${slug}`)
+const { data: community, error, refresh: refreshCommunity } = await useFetch<CommunityDetail>(`/api/communities/slug/${slug}`)
 if (error.value || !community.value) {
   throw createError({ statusCode: 404, statusMessage: 'Community not found', fatal: true })
 }
-const c = community.value
+const c = computed(() => community.value!)
 
 useSeoMeta({
-  title: `${c.name} · Clautverse`,
-  description: c.description ?? `${c.name} on Clautverse`,
-  ogImage: c.coverUrl ?? c.imageUrl ?? undefined,
+  title: `${community.value.name} · Clautverse`,
+  description: community.value.description ?? `${community.value.name} on Clautverse`,
+  ogImage: community.value.coverUrl ?? community.value.imageUrl ?? undefined,
 })
 
 const TOP_POSTS = 3
 const { join, isMember } = useJoinCommunity()
-const member = computed(() => isMember(c))
-const { data: drops, refresh } = await useFetch<Page<DropItem>>(`/api/communities/${c.id}/drops`, { query: { limit: 20 } })
+const member = computed(() => isMember(c.value))
+const hasOriginal = computed(() => c.value.viewerMembership?.originalPosition != null)
+const gate = useAccountGate()
+
+// ---- Community tab: fan posts and a live watch, if one is on.
+const { data: drops, refresh } = await useFetch<Page<DropItem>>(`/api/communities/${community.value.id}/drops`, { query: { by: 'fan', limit: 20 } })
+const { data: parties } = useFetch<Page<WatchPartyItem & { link: string | null, rsvpCount: number }>>('/api/watch-parties', {
+  query: { communityId: community.value.id, status: 'upcoming', limit: 10 }, lazy: true,
+})
+const liveParty = computed(() => parties.value?.items.find(p => p.status === 'live') ?? null)
 // The author's own posts that are waiting for review: not in the timeline yet, so they are shown here until approved.
 const waiting = ref<DropItem[]>([])
+const composeOpen = ref(false)
 async function onPosted(post: DropItem) {
+  composeOpen.value = false
   if (post.status === 'pending_review') waiting.value.unshift(post)
   else await refresh()
 }
 // Everyone sees the top posts; the rest is for members.
 const posts = computed(() => (member.value ? drops.value?.items : drops.value?.items.slice(0, TOP_POSTS)) ?? [])
 
-const gate = useAccountGate()
-const notify = useNotify()
+// ---- Originals and Missions load when their tab is first opened.
+const { data: originals, status: originalsStatus, execute: loadOriginals } = useFetch<Page<DropItem>>(`/api/communities/${community.value.id}/drops`, {
+  query: { by: 'star', audience: 'originals_only', limit: 20 }, immediate: false, watch: false, key: `originals-${community.value.id}`,
+})
+const { data: missions, status: missionsStatus, execute: loadMissions, refresh: reloadMissions } = useFetch<Page<MissionItem>>('/api/missions', {
+  query: { communityId: community.value.id, limit: 20 }, immediate: false, watch: false, key: `missions-${community.value.id}`,
+})
+
 const tab = ref('community')
-const tabs = [
+const tabs = computed(() => [
   { label: 'Community', value: 'community' },
-  { label: 'Originals', value: 'originals' },
+  { label: 'Originals', value: 'originals', badge: c.value.originalsPosts || undefined },
   { label: 'Missions', value: 'missions' },
-]
+])
 // Originals and Missions need an account: a guest stays on Community and is shown the gate.
 watch(tab, (value) => {
   if (value === 'community') return
   const allowed = !!gate.run(() => true)
-  if (!allowed) tab.value = 'community'
-  else notify.info('Coming soon', `${value === 'originals' ? 'Originals' : 'Missions'} for this community are being built.`)
+  if (!allowed) { tab.value = 'community'; return }
+  if (value === 'originals' && hasOriginal.value && !originals.value) void loadOriginals()
+  if (value === 'missions' && !missions.value) void loadMissions()
 })
+
+const menuOpen = ref(false)
+async function onChanged() {
+  clearNuxtData(key => key.includes('/api/communities') || key.includes('/api/discover'))
+  await refreshCommunity()
+}
+async function onLeft() {
+  await onChanged()
+  tab.value = 'community'
+  originals.value = undefined
+  missions.value = undefined
+  await refresh()
+}
 
 function back() {
   if (import.meta.client && window.history.length > 1) useRouter().back()
@@ -67,6 +98,15 @@ function back() {
           aria-label="Back"
           @click="back"
       />
+      <UButton
+          v-if="member"
+          icon="i-lucide-ellipsis-vertical"
+          color="neutral"
+          variant="soft"
+          class="absolute top-3 right-4 rounded-full"
+          aria-label="More"
+          @click="menuOpen = true"
+      />
       <div class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
         <div class="min-w-0">
           <p class="text-xs text-muted">
@@ -85,17 +125,85 @@ function back() {
 
     <UTabs v-model="tab" :items="tabs" :content="false" variant="link" color="neutral" />
 
-    <section aria-labelledby="top-posts" class="flex flex-col gap-3">
-      <h2 id="top-posts" class="text-sm font-semibold text-highlighted">
-        {{ member ? 'Posts' : 'Top Posts' }}
+    <!-- Community -->
+    <template v-if="tab === 'community'">
+      <LiveWatchCard v-if="liveParty" :party="liveParty" :image="c.coverUrl ?? c.imageUrl" />
+
+      <section aria-labelledby="top-posts" class="flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 id="top-posts" class="text-sm font-semibold text-highlighted">
+            {{ member ? 'Fan Posts' : 'Top Posts' }}
+          </h2>
+          <UButton
+              v-if="member"
+              :icon="composeOpen ? 'i-lucide-x' : 'i-lucide-plus'"
+              color="neutral"
+              variant="soft"
+              size="sm"
+              class="size-8 justify-center rounded-full p-0"
+              :aria-label="composeOpen ? 'Close the post box' : 'Write a post'"
+              :aria-expanded="composeOpen"
+              @click="composeOpen = !composeOpen"
+          />
+        </div>
+        <PostComposer v-if="member && composeOpen" :community-id="c.id" @posted="onPosted" />
+        <PostCard v-for="d in waiting" :key="d.id" :drop="d" />
+        <PostCard v-for="d in posts" :key="d.id" :drop="d" />
+        <p v-if="!posts.length && !waiting.length" class="text-sm text-muted">
+          No posts yet.
+        </p>
+        <CommunityJoinGate v-if="!member" :community="c" />
+      </section>
+    </template>
+
+    <!-- Originals -->
+    <section v-else-if="tab === 'originals'" aria-labelledby="originals-title" class="flex flex-col gap-3">
+      <h2 id="originals-title" class="text-sm font-semibold text-highlighted">
+        Original Posts
       </h2>
-      <PostComposer v-if="member" :community-id="c.id" @posted="onPosted" />
-      <PostCard v-for="d in waiting" :key="d.id" :drop="d" />
-      <PostCard v-for="d in posts" :key="d.id" :drop="d" />
-      <p v-if="!posts.length && !waiting.length" class="text-sm text-muted">
-        No posts yet.
-      </p>
-      <CommunityJoinGate v-if="!member" :community="c" />
+      <div v-if="!hasOriginal" class="relative overflow-hidden rounded-xl bg-elevated ring ring-default">
+        <div class="space-y-3 p-4 opacity-30 blur-xs" aria-hidden="true">
+          <USkeleton v-for="n in 3" :key="n" class="h-20 w-full" />
+        </div>
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
+          <UIcon name="i-lucide-lock" class="size-6 text-highlighted" />
+          <p class="font-semibold text-highlighted">
+            You Don't Have Access to This Post
+          </p>
+          <p class="text-sm text-muted">
+            Originals are for the first 100 fans and community members. {{ member ? 'Your place was not one of the first 100.' : 'Join the community to unlock future Originals.' }}
+          </p>
+          <UButton v-if="!member" label="Join the community" variant="brand" size="sm" class="mt-1 h-9 px-6 text-sm lg:h-9" @click="join(c)" />
+        </div>
+      </div>
+      <template v-else>
+        <div v-if="originalsStatus === 'pending' && !originals" class="flex flex-col gap-3" aria-busy="true">
+          <USkeleton v-for="n in 3" :key="n" class="h-28 w-full rounded-xl" />
+        </div>
+        <PostCard v-for="d in originals?.items ?? []" :key="d.id" :drop="d" extras :share-url="`/communities/${c.slug}`" />
+        <p v-if="originals && !originals.items.length" class="text-sm text-muted">
+          No Originals yet.
+        </p>
+      </template>
     </section>
+
+    <!-- Missions -->
+    <section v-else aria-labelledby="missions-title" class="flex flex-col gap-3">
+      <h2 id="missions-title" class="text-sm font-semibold text-highlighted">
+        Missions
+      </h2>
+      <div v-if="missionsStatus === 'pending' && !missions" class="flex flex-col gap-3" aria-busy="true">
+        <USkeleton v-for="n in 2" :key="n" class="h-44 w-full rounded-xl" />
+      </div>
+      <MissionCard v-for="m in missions?.items ?? []" :key="m.id" :mission="m" @done="reloadMissions()" />
+      <p v-if="missions && !missions.items.length" class="text-sm text-muted">
+        No missions right now.
+      </p>
+      <p v-if="!member" class="text-sm text-muted">
+        Join the community to complete missions.
+      </p>
+    </section>
+
+    <CommunityMenu v-if="member" v-model:open="menuOpen" :community="c" @changed="onChanged" @left="onLeft" />
   </div>
 </template>
