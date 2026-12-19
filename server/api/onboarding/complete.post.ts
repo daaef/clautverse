@@ -1,10 +1,14 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
-// ONB-03: an active category + at least one favourite Star from it (PRD §6.1; plan decision 2).
+// ONB-03: finishes onboarding. Only the interest (an active category) is required; country, show, season and
+// favourite Stars are optional and can be skipped (plan decision 14).
 const body = z.object({
   categoryId: z.uuid(),
-  talentIds: z.array(z.uuid()).min(1, 'pick at least one Star').max(50),
+  countryId: z.uuid().nullable().optional(),
+  showIds: z.array(z.uuid()).max(5).optional(),
+  seasonIds: z.array(z.uuid()).max(10).optional(),
+  talentIds: z.array(z.uuid()).max(50).optional(),
 }).strict()
 
 export default defineEventHandler(async (event) => {

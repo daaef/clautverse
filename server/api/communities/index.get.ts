@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 // COM-01. "popular" = most members (decision 20.7). Cursors are scoped to their sort.
@@ -18,6 +18,7 @@ export default defineEventHandler(async (event) => {
   const cur = readCursor<{ v: string | number, id: string }>(cursor, scope)
   const c = schema.community
   const db = useDb()
+  const pattern = `%${(q ?? '').replace(/[%_\\]/g, '\\$&')}%`
   let talentIds: string[] | undefined
   if (categoryId) {
     talentIds = (await db.select({ id: schema.talent.id }).from(schema.talent).where(eq(schema.talent.categoryId, categoryId))).map(r => r.id)
@@ -30,7 +31,8 @@ export default defineEventHandler(async (event) => {
   const order = sort === 'popular' ? [desc(c.memberCount), desc(c.id)] : sort === 'newest' ? [desc(c.createdAt), desc(c.id)] : [asc(c.name), asc(c.id)]
   const rows = await db.select().from(c).where(and(
     eq(c.status, 'active'),
-    q ? ilike(c.name, `%${q.replace(/[%_\\]/g, '\\$&')}%`) : undefined,
+    // A search matches the community name or its owner Star's name, so Stars can be found by name.
+    q ? or(ilike(c.name, pattern), inArray(c.ownerTalentId, db.select({ id: schema.talent.id }).from(schema.talent).where(ilike(schema.talent.name, pattern)))) : undefined,
     talentId ? eq(c.ownerTalentId, talentId) : undefined,
     talentIds ? inArray(c.ownerTalentId, talentIds) : undefined,
     keyset,

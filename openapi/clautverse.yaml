@@ -1648,11 +1648,21 @@ paths:
   /api/countries:
     get:
       operationId: CAT_02
-      summary: CAT-02 GET /api/countries (all countries, for Star profiles)
+      summary: CAT-02 GET /api/countries?categoryId= (all countries)
+      description: "Every country. With categoryId the list is ordered by how many active shows each country has in that category (most first) and each item carries showCount; onboarding uses it for the Popular countries."
       tags:
         - CAT
       x-route-id: CAT-02
       x-status: implemented
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          description: "Order by the number of active shows in this category"
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
       responses:
         '200':
           description: Success
@@ -2830,6 +2840,25 @@ paths:
                   type: string
                   format: uuid
                   example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                countryId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: "The country whose shows the fan follows (optional, can be skipped)"
+                showIds:
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Shows the fan follows, from the chosen category and country (optional)"
+                seasonIds:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Seasons of the chosen shows (optional)"
                 talentIds:
                   type: array
                   items:
@@ -2865,22 +2894,39 @@ paths:
                   type: string
                   format: uuid
                   example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                  description: The interest. The only required field; every other step can be skipped.
+                countryId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: "Optional"
+                showIds:
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Optional"
+                seasonIds:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Optional"
                 talentIds:
                   type: array
                   items:
                     type: string
                     format: uuid
-                  example: &a2
+                  example:
                     - 7c9e6679-7425-40de-944b-e07fc1f90ae7
-                  description: favourite Stars, from the chosen category
-                  minItems: 1
+                  description: favourite Stars (optional), from the chosen category
                   maxItems: 50
               required:
                 - categoryId
-                - talentIds
             example:
               categoryId: 7c9e6679-7425-40de-944b-e07fc1f90ae7
-              talentIds: *a2
   /api/plans:
     get:
       operationId: PLN_01
@@ -3250,10 +3296,69 @@ paths:
           description: Success
         default:
           $ref: '#/components/responses/Error'
+  /api/shows:
+    get:
+      operationId: CAT_03
+      summary: CAT-03 GET /api/shows?categoryId=&countryId=&q=
+      description: "Active shows (name, network, image), A to Z. Open to guests. Onboarding's Pick your show step."
+      tags:
+        - CAT
+      x-route-id: CAT-03
+      x-status: implemented
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          description: "Only shows in this category"
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        - name: countryId
+          in: query
+          required: false
+          description: "Only shows from this country"
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            example: villa
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/seasons:
+    get:
+      operationId: CAT_04
+      summary: CAT-04 GET /api/seasons?showId=
+      description: "The seasons of one show, newest first. 404 for an unknown or inactive show. Open to guests."
+      tags:
+        - CAT
+      x-route-id: CAT-04
+      x-status: implemented
+      parameters:
+        - name: showId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
   /api/talents:
     get:
       operationId: CAT_05
-      summary: CAT-05 GET /api/talents?categoryId=&q=
+      summary: CAT-05 GET /api/talents?categoryId=&countryId=&showId=&seasonId=&q=
       tags:
         - CAT
       x-route-id: CAT-05
@@ -3262,6 +3367,30 @@ paths:
         - name: categoryId
           in: query
           required: false
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        - name: countryId
+          in: query
+          required: false
+          description: "Stars from this country"
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        - name: showId
+          in: query
+          required: false
+          description: "Stars who appeared in any season of this show"
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        - name: seasonId
+          in: query
+          required: false
+          description: "Stars who appeared in this season"
           schema:
             type: string
             format: uuid

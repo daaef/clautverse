@@ -8,11 +8,14 @@ export async function loadOnboarding(userId: string) {
 export function onboardingView(status: string, row?: typeof schema.onboarding.$inferSelect) {
   const selections = {
     categoryId: row?.categoryId ?? null,
+    countryId: row?.countryId ?? null,
+    showIds: row?.showIds ?? [],
+    seasonIds: row?.seasonIds ?? [],
     talentIds: row?.talentIds ?? [],
   }
+  // Only the category (interest) is required. The rest can be skipped, so after it the client may finish at any time.
   const nextStep = status === 'completed' ? null
     : !selections.categoryId ? 'category'
-    : !selections.talentIds.length ? 'stars'
-    : 'review'
+    : 'country'
   return { status, selections, nextStep, completedAt: row?.completedAt?.toISOString() ?? null }
 }

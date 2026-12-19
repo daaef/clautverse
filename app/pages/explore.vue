@@ -9,9 +9,11 @@ useSeoMeta({
   description: 'Discover communities, watch parties and the Stars you love.',
 })
 
-const { data: discover } = await useFetch<{ sections: DiscoverSection[] }>('/api/discover')
-const { data: banners } = await useFetch<Page<Banner>>('/api/banners')
-const { data: parties } = await useFetch<Page<WatchPartyItem>>('/api/watch-parties', { query: { status: 'upcoming', limit: 12 } })
+// Lazy on purpose: the page opens at once and each block fills in (with a skeleton) as its data arrives, instead of
+// the old page staying frozen on screen while three requests run one after another. The three requests also run in parallel.
+const { data: discover, status: discoverStatus, error: discoverError, refresh: reloadDiscover } = useFetch<{ sections: DiscoverSection[] }>('/api/discover', { lazy: true })
+const { data: banners, status: bannerStatus } = useFetch<Page<Banner>>('/api/banners', { lazy: true })
+const { data: parties, status: partyStatus } = useFetch<Page<WatchPartyItem>>('/api/watch-parties', { query: { status: 'upcoming', limit: 12 }, lazy: true })
 
 const sections = computed(() => discover.value?.sections ?? [])
 const popular = computed(() => sections.value.find(s => s.key === 'popular_communities')?.items ?? [])
@@ -31,7 +33,7 @@ watch(query, (value) => {
 })
 onBeforeUnmount(() => clearTimeout(timer))
 const searching = computed(() => term.value.length >= 2)
-const { data: results, status: searchStatus } = useFetch<Page<CommunityCardData>>('/api/communities', {
+const { data: results, status: searchStatus, error: searchError } = useFetch<Page<CommunityCardData>>('/api/communities', {
   query: { q: term, limit: 20 },
   immediate: false,
   watch: [term],
@@ -48,28 +50,52 @@ const { data: results, status: searchStatus } = useFetch<Page<CommunityCardData>
     <UInput
         v-model="query"
         type="search"
-        icon="i-lucide-search"
+        icon="i-cv-discover"
         placeholder="Search Faves and Communities"
         aria-label="Search communities"
         autocomplete="off"
     />
 
     <template v-if="searching">
-      <p v-if="searchStatus === 'pending'" class="text-sm text-muted">
-        Searching…
-      </p>
+      <div v-if="searchStatus === 'pending'" class="flex flex-col gap-2" aria-busy="true" aria-live="polite">
+        <USkeleton v-for="n in 3" :key="n" class="h-[68px] w-full rounded-xl" />
+        <span class="sr-only">Searching…</span>
+      </div>
+      <UAlert
+          v-else-if="searchError"
+          color="error"
+          variant="subtle"
+          title="Search is not working right now"
+          description="Check your connection and try again."
+      />
       <div v-else-if="results?.items.length" class="flex flex-col gap-2">
         <CommunityRow v-for="c in results.items" :key="c.id" :community="c" />
       </div>
       <p v-else class="text-sm text-muted">
-        Nothing found for “{{ term }}”. Try another name.
+        Nothing found for “{{ term }}”. Try the name of a community or a Star.
       </p>
     </template>
 
-    <template v-else>
-      <HeroCarousel :banners="banners?.items ?? []" />
+    <UAlert
+        v-else-if="discoverError"
+        color="error"
+        variant="subtle"
+        title="We could not load Explore"
+        description="Check your connection and try again."
+        :actions="[{ label: 'Try again', color: 'neutral', variant: 'outline', onClick: () => reloadDiscover() }]"
+    />
 
-      <section v-if="parties?.items.length" aria-labelledby="ex-parties">
+    <template v-else>
+      <USkeleton v-if="bannerStatus === 'pending' && !banners" class="aspect-16/10 w-full rounded-xl" />
+      <HeroCarousel v-else :banners="banners?.items ?? []" />
+
+      <div v-if="partyStatus === 'pending' && !parties" class="flex gap-4" aria-hidden="true">
+        <div v-for="n in 4" :key="n" class="flex w-20 shrink-0 flex-col items-center gap-1.5">
+          <USkeleton class="size-16 rounded-full" />
+          <USkeleton class="h-3 w-14" />
+        </div>
+      </div>
+      <section v-else-if="parties?.items.length" aria-labelledby="ex-parties">
         <h2 id="ex-parties" class="mb-3 text-sm font-semibold text-highlighted">
           Watch Parties
         </h2>
@@ -86,6 +112,14 @@ const { data: results, status: searchStatus } = useFetch<Page<CommunityCardData>
           <CommunityRow v-for="c in suggested" :key="c.id" :community="c" />
         </div>
       </section>
+
+      <div v-if="discoverStatus === 'pending' && !discover" class="flex flex-col gap-2" aria-busy="true">
+        <USkeleton v-for="n in 3" :key="n" class="h-[68px] w-full rounded-xl" />
+      </div>
+
+      <p v-else-if="!suggested.length && !popular.length" class="text-sm text-muted">
+        No communities yet. Check back soon.
+      </p>
 
       <section v-if="popular.length" aria-labelledby="ex-popular">
         <h2 id="ex-popular" class="mb-3 text-sm font-semibold text-highlighted">

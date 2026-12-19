@@ -34,6 +34,19 @@ describe('Explore data for guests', () => {
     expect(list.find((c: any) => c.slug === 'ada-community')).toMatchObject({ verified: true })
   })
 
+  it('finds a community by its Star\'s name, not only its own name', async () => {
+    const [t] = await sql`select id, name from talent where slug = 'ada'`
+    await sql`update talent set name = 'Zuzu Quill' where id = ${t!.id}`
+    try {
+      const items = (await api('/api/communities?q=zuzu')).body.items
+      expect(items.map((c: any) => c.slug)).toContain('ada-community')
+      expect((await api('/api/communities?q=nobody-by-this-name')).body.items).toEqual([])
+    }
+    finally {
+      await sql`update talent set name = ${t!.name} where id = ${t!.id}`
+    }
+  })
+
   it('opens a community by its slug, the same as by id', async () => {
     const bySlug = await api('/api/communities/slug/ada-community')
     expect(bySlug.status).toBe(200)
