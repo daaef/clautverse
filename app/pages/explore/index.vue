@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// Explore: open to guests (browse and search), members get the same page with their own suggestions.
+// Discover (the Explore route): open to guests (browse and search), members get the same page with their own suggestions.
 // What needs an account is gated inside the components (useAccountGate), and enforced by the API.
 import type { Banner, CommunityCardData, DiscoverSection, Page, WatchPartyItem } from '~/types/explore'
 
 definePageMeta({ layout: 'app', rail: false })
 useSeoMeta({
-  title: 'Explore · Clautverse',
+  title: 'Discover · Clautverse',
   description: 'Discover communities, watch parties and the Stars you love.',
 })
 
@@ -24,14 +24,7 @@ const suggested = computed(() => {
 })
 
 // Search (communities by name). Debounced; while it is active it replaces the sections below.
-const query = ref('')
-const term = ref('')
-let timer: ReturnType<typeof setTimeout> | undefined
-watch(query, (value) => {
-  clearTimeout(timer)
-  timer = setTimeout(() => { term.value = value.trim() }, 300)
-})
-onBeforeUnmount(() => clearTimeout(timer))
+const { query, term } = useDebouncedSearch()
 const searching = computed(() => term.value.length >= 2)
 const { data: results, status: searchStatus, error: searchError } = useFetch<Page<CommunityCardData>>('/api/communities', {
   query: { q: term, limit: 20 },
@@ -44,7 +37,7 @@ const { data: results, status: searchStatus, error: searchError } = useFetch<Pag
 <template>
   <div class="flex flex-col gap-6">
     <h1 class="text-lg font-semibold text-highlighted">
-      Explore
+      Discover
     </h1>
 
     <UInput
@@ -80,7 +73,7 @@ const { data: results, status: searchStatus, error: searchError } = useFetch<Pag
         v-else-if="discoverError"
         color="error"
         variant="subtle"
-        title="We could not load Explore"
+        title="We could not load Discover"
         description="Check your connection and try again."
         :actions="[{ label: 'Try again', color: 'neutral', variant: 'outline', onClick: () => reloadDiscover() }]"
     />
@@ -105,9 +98,14 @@ const { data: results, status: searchStatus, error: searchError } = useFetch<Pag
       </section>
 
       <section v-if="suggested.length" aria-labelledby="ex-suggested">
-        <h2 id="ex-suggested" class="mb-3 text-sm font-semibold text-highlighted">
-          Suggested Communities
-        </h2>
+        <div class="mb-3 flex items-center justify-between">
+          <h2 id="ex-suggested" class="text-sm font-semibold text-highlighted">
+            Suggested Communities
+          </h2>
+          <ULink to="/explore/suggested" class="text-xs text-muted hover:text-highlighted">
+            See All
+          </ULink>
+        </div>
         <div class="flex flex-col gap-2">
           <CommunityRow v-for="c in suggested" :key="c.id" :community="c" />
         </div>

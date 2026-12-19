@@ -4,16 +4,24 @@ export const list = <T>(items: T[]) => ({ items, nextCursor: null as string | nu
 
 const uniq = <T>(xs: T[]) => [...new Set(xs)]
 
-export interface Selections { categoryId?: string | null, countryId?: string | null, showIds?: string[], seasonIds?: string[], talentIds?: string[] }
+export interface Selections { categoryId?: string | null, categoryIds?: string[], countryId?: string | null, showIds?: string[], seasonIds?: string[], talentIds?: string[] }
 
 /** Checks every picked ID exists and is selectable; throws VALIDATION_FAILED with per-field details. */
 export async function validateSelections(sel: Selections) {
   const db = useDb()
   const fields: Record<string, string> = {}
-  if (sel.categoryId) {
-    const [c] = await db.select().from(schema.category).where(eq(schema.category.id, sel.categoryId))
-    if (!c) fields.categoryId = 'unknown'
-    else if (!c.active) fields.categoryId = 'inactive'
+  // Interests: one or more, the first is the primary that the show, country and Star steps follow.
+  const categoryIds = uniq(sel.categoryIds ?? (sel.categoryId ? [sel.categoryId] : []))
+  const primary = categoryIds[0] ?? null
+  if (categoryIds.length) {
+    const rows = await db.select().from(schema.category).where(inArray(schema.category.id, categoryIds))
+    const byId = new Map(rows.map(r => [r.id, r]))
+    categoryIds.forEach((id, i) => {
+      const c = byId.get(id)
+      const key = categoryIds.length === 1 ? 'categoryId' : `categoryIds[${i}]`
+      if (!c) fields[key] = 'unknown'
+      else if (!c.active) fields[key] = 'inactive'
+    })
   }
   if (sel.countryId) {
     const [c] = await db.select({ id: schema.country.id }).from(schema.country).where(eq(schema.country.id, sel.countryId))
@@ -27,7 +35,7 @@ export async function validateSelections(sel: Selections) {
       const s = byId.get(id)
       if (!s) fields[`showIds[${i}]`] = 'unknown'
       else if (!s.active) fields[`showIds[${i}]`] = 'inactive'
-      else if (sel.categoryId && s.categoryId !== sel.categoryId) fields[`showIds[${i}]`] = 'not_in_category'
+      else if (primary && s.categoryId !== primary) fields[`showIds[${i}]`] = 'not_in_category'
       else if (sel.countryId && s.countryId !== sel.countryId) fields[`showIds[${i}]`] = 'not_in_country'
     })
   }
@@ -48,9 +56,9 @@ export async function validateSelections(sel: Selections) {
     talentIds.forEach((id, i) => {
       const t = byId.get(id)
       if (!t) fields[`talentIds[${i}]`] = 'unknown'
-      else if (sel.categoryId && t.categoryId !== sel.categoryId) fields[`talentIds[${i}]`] = 'not_in_category'
+      else if (primary && t.categoryId !== primary) fields[`talentIds[${i}]`] = 'not_in_category'
     })
   }
   if (Object.keys(fields).length) throw apiError('VALIDATION_FAILED', 'Some selections are invalid.', { fields })
-  return { categoryId: sel.categoryId ?? null, countryId: sel.countryId ?? null, showIds, seasonIds, talentIds }
+  return { categoryId: primary, categoryIds, countryId: sel.countryId ?? null, showIds, seasonIds, talentIds }
 }

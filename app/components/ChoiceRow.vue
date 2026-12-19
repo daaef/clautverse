@@ -18,7 +18,7 @@ defineEmits<{ select: [] }>()
         :class="selected ? 'border-brand-gold' : 'border-muted'"
         aria-hidden="true"
     >
-      <span v-if="selected" class="size-2.5 rounded-full bg-brand-gold" />
+      <span v-if="selected" class="cv-pop size-2.5 rounded-full bg-brand-gold" />
     </span>
   </label>
 </template>

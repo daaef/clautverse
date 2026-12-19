@@ -22,7 +22,7 @@ defineEmits<{ toggle: [] }>()
     <span class="absolute inset-x-1 bottom-6 text-center text-xs leading-tight font-semibold text-white">{{ name }}</span>
     <span
         v-if="selected"
-        class="absolute top-4 right-5 grid size-5 place-items-center rounded-full bg-brand-purple text-white"
+        class="cv-pop absolute top-4 right-5 grid size-5 place-items-center rounded-full bg-brand-purple text-white"
         aria-hidden="true"
     >
       <UIcon name="i-lucide-check" class="size-3" />

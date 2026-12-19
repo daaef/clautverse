@@ -18,6 +18,7 @@ function close() {
   >
     <template #content>
       <div class="relative flex flex-col items-center gap-3 p-8 text-center">
+        <ConfettiBurst />
         <UButton
             icon="i-lucide-x"
             color="neutral"
@@ -27,7 +28,7 @@ function close() {
             class="absolute top-3 right-3"
             @click="close"
         />
-        <img src="/favicon.png" alt="" class="size-16 rounded-2xl">
+        <img src="/favicon.png" alt="" class="cv-hop size-16 rounded-2xl">
         <h2 class="text-lg font-semibold text-highlighted">
           Welcome Aboard! 🌟
         </h2>

@@ -1401,7 +1401,8 @@ paths:
   /api/communities:
     get:
       operationId: COM_01
-      summary: COM-01 GET /api/communities
+      summary: COM-01 GET /api/communities?q=&categoryId=&talentIds=&sort=&limit=&cursor=
+      description: "Communities, most popular first. q matches the community name or its owner Star's name; categoryId filters by interest; talentIds (comma-separated Star ids) lists the communities those Stars own, which onboarding uses to show what a pick unlocks. Cursor paged."
       tags:
         - COM
       x-route-id: COM-01
@@ -1411,7 +1412,26 @@ paths:
           description: Success
         default:
           $ref: '#/components/responses/Error'
-      parameters: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: "Name of the community or of its Star"
+          schema:
+            type: string
+        - name: categoryId
+          in: query
+          required: false
+          description: "Interest (category id)"
+          schema:
+            type: string
+        - name: talentIds
+          in: query
+          required: false
+          description: "Comma-separated Star ids, at most 50"
+          schema:
+            type: string
+
   /api/banners:
     get:
       operationId: EXP_01
@@ -2929,6 +2949,14 @@ paths:
                   type: string
                   format: uuid
                   example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                categoryIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 8
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Several interests (up to 8); the first is the primary. Replaces categoryId when sent."
                 countryId:
                   type: string
                   format: uuid
@@ -2983,7 +3011,15 @@ paths:
                   type: string
                   format: uuid
                   example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
-                  description: The interest. The only required field; every other step can be skipped.
+                  description: "One interest. Send either this or categoryIds; an interest is the only required choice, every other step can be skipped."
+                categoryIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 8
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Several interests (up to 8). The first is the primary one: the country, show, season and Star steps follow it."
                 countryId:
                   type: string
                   format: uuid
@@ -3012,8 +3048,7 @@ paths:
                     - 7c9e6679-7425-40de-944b-e07fc1f90ae7
                   description: favourite Stars (optional), from the chosen category
                   maxItems: 50
-              required:
-                - categoryId
+              description: "Needs categoryId or categoryIds."
             example:
               categoryId: 7c9e6679-7425-40de-944b-e07fc1f90ae7
   /api/plans:

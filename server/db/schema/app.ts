@@ -70,7 +70,9 @@ export const seasonTalent = pgTable('season_talent', {
 
 export const onboarding = pgTable('onboarding', {
   userId: text('user_id').primaryKey().references(() => user.id, { onDelete: 'cascade' }),
+  // The first interest picked ("primary") drives the later steps; categoryIds lists every interest picked.
   categoryId: uuid('category_id').references(() => category.id),
+  categoryIds: uuid('category_ids').array().notNull().default([]),
   countryId: uuid('country_id').references(() => country.id),
   showIds: uuid('show_ids').array().notNull().default([]),
   seasonIds: uuid('season_ids').array().notNull().default([]),

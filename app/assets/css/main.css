@@ -114,3 +114,47 @@
   background-clip: text;
   color: transparent;
 }
+
+/* ---- Playful motion for onboarding (transform and opacity only, so it stays smooth on older phones) ---- */
+@keyframes cv-pop {
+  0% { transform: scale(0.85); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+@keyframes cv-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes cv-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes cv-hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-14px) scale(1.03, 0.98); }
+  65% { transform: translateY(0) scale(0.98, 1.02); }
+}
+@keyframes cv-drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(24px, -18px); }
+}
+@keyframes cv-confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+}
+.cv-pop { animation: cv-pop 0.28s ease-out; }
+.cv-rise { opacity: 0; animation: cv-rise 0.35s ease-out forwards; animation-delay: calc(var(--i, 0) * 45ms); }
+.cv-float { animation: cv-float 5s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.cv-hop { animation: cv-hop 0.55s ease-out; }
+.cv-drift { animation: cv-drift 14s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .cv-pop, .cv-float, .cv-hop, .cv-drift { animation: none; }
+  .cv-rise { opacity: 1; animation: none; }
+}
+/* Entering/leaving pieces of the preview panel */
+.cv-bloom-enter-active { animation: cv-pop 0.35s ease-out; }
+.cv-bloom-leave-active { transition: opacity 0.15s ease; }
+.cv-bloom-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .cv-bloom-enter-active { animation: none; }
+}

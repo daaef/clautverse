@@ -15,7 +15,9 @@ const notify = useNotify()
 const { data: categories } = await useFetch<{ items: OnboardingCategory[] }>('/api/categories')
 const { data: saved } = await useFetch<OnboardingState>('/api/onboarding') // resume where the fan stopped
 
-const categoryId = ref<string | null>(saved.value?.selections.categoryId ?? null)
+// Interests: one or more. The first one picked (the primary) is what the country, show, season and Fave steps follow.
+const categoryIds = ref<string[]>(saved.value?.selections.categoryIds ?? [])
+const categoryId = computed(() => categoryIds.value[0] ?? null)
 const countryId = ref<string | null>(saved.value?.selections.countryId ?? null)
 const showId = ref<string | null>(saved.value?.selections.showIds[0] ?? null)
 const seasonId = ref<string | null>(saved.value?.selections.seasonIds[0] ?? null)
@@ -55,13 +57,23 @@ const loaders: Record<Step, () => Promise<void> | void> = {
 }
 if (step.value !== 'interest') loaders[step.value]()
 
+// What the picked Stars unlock (shown beside the Fave step): the communities they own, found by the API.
+const { data: unlockData, execute: loadUnlocks } = useFetch<{ items: { id: string, name: string, imageUrl: string | null }[] }>('/api/communities', {
+  key: 'ob-unlocks', query: computed(() => ({ talentIds: talentIds.value.join(','), limit: 10 })), immediate: false, watch: false,
+})
+let unlockTimer: ReturnType<typeof setTimeout> | undefined
+watch(talentIds, (ids) => {
+  clearTimeout(unlockTimer)
+  if (!ids.length) { unlockData.value = undefined; return }
+  unlockTimer = setTimeout(() => loadUnlocks(), 300)
+})
+onBeforeUnmount(() => clearTimeout(unlockTimer))
+
 // ---- Labels
 const category = computed(() => categories.value?.items.find(c => c.id === categoryId.value))
+const extraInterests = computed(() => Math.max(categoryIds.value.length - 1, 0))
+const interestLabel = computed(() => `${category.value?.name ?? 'Your interest'}${extraInterests.value ? ` +${extraInterests.value}` : ''}`)
 const country = computed(() => countries.value?.items.find(c => c.id === countryId.value))
-const CATEGORY_ICONS: Record<string, string> = {
-  'reality-tv': 'i-lucide-star', 'sports': 'i-lucide-trophy', 'music': 'i-lucide-music', 'content-creators': 'i-lucide-camera',
-  'influencers': 'i-lucide-mic', 'movies': 'i-lucide-video', 'tv-shows': 'i-lucide-tv', 'tech': 'i-lucide-code-xml',
-}
 
 // ---- Countries: the most popular first; the rest behind a button.
 const POPULAR = 9
@@ -78,36 +90,66 @@ const matches = (text: string, q: string) => text.toLowerCase().includes(q.trim(
 const visibleShows = computed(() => (shows.value?.items ?? []).filter(s => matches(s.name, showQuery.value)))
 const visibleStars = computed(() => (stars.value?.items ?? []).filter(s => matches(s.name, starQuery.value)))
 
+// ---- The live preview beside the steps (desktop) and the little cheer after a pick.
+const STEPS = 5
+const pulse = ref(0)
+const cheer = ref<string | null>(null)
+let cheerTimer: ReturnType<typeof setTimeout> | undefined
+const CHEERS = ['Nice pick!', 'Great taste!', 'Love that one', 'Good choice']
+function cheerUp() {
+  pulse.value++
+  cheer.value = CHEERS[pulse.value % CHEERS.length]!
+  clearTimeout(cheerTimer)
+  cheerTimer = setTimeout(() => { cheer.value = null }, 1800)
+}
+onBeforeUnmount(() => clearTimeout(cheerTimer))
+const preview = computed(() => ({
+  interest: category.value ? { name: interestLabel.value, icon: CATEGORY_ICONS[category.value.slug] ?? 'i-lucide-star' } : null,
+  country: country.value ? { code: country.value.code, name: country.value.name } : null,
+  show: showId.value ? shows.value?.items.find(s => s.id === showId.value) ?? null : null,
+  season: seasonId.value ? (() => { const s = seasons.value?.items.find(x => x.id === seasonId.value); return s ? `${s.name}${s.year ? ` (${s.year})` : ''}` : null })() : null,
+  faves: (stars.value?.items ?? []).filter(s => talentIds.value.includes(s.id)),
+  unlocks: talentIds.value.length ? unlockData.value?.items ?? [] : [],
+}))
+
 // ---- Choosing. A new choice clears the ones that depended on the old one.
-function pickCategory(id: string) {
-  if (categoryId.value === id) return
-  categoryId.value = id
-  countryId.value = showId.value = seasonId.value = null
-  talentIds.value = []
+// Tap to pick, tap again to undo. If the first (primary) interest changes, what hung off it is cleared.
+function toggleCategory(id: string) {
+  const before = categoryId.value
+  if (categoryIds.value.includes(id)) categoryIds.value = categoryIds.value.filter(c => c !== id)
+  else { categoryIds.value = [...categoryIds.value, id]; cheerUp() }
+  if (categoryId.value !== before) {
+    countryId.value = showId.value = seasonId.value = null
+    talentIds.value = []
+  }
 }
 function pickCountry(id: string) {
   if (countryId.value === id) return
+  cheerUp()
   countryId.value = id
   showId.value = seasonId.value = null
   talentIds.value = []
 }
 function pickShow(id: string) {
   if (showId.value === id) return
+  cheerUp()
   showId.value = id
   seasonId.value = null
   talentIds.value = []
 }
 function pickSeason(id: string) {
   if (seasonId.value === id) return
+  cheerUp()
   seasonId.value = id
   talentIds.value = []
 }
 function toggleStar(id: string) {
+  if (!talentIds.value.includes(id)) cheerUp()
   talentIds.value = talentIds.value.includes(id) ? talentIds.value.filter(t => t !== id) : [...talentIds.value, id]
 }
 
 const body = () => ({
-  categoryId: categoryId.value,
+  categoryIds: categoryIds.value,
   countryId: countryId.value,
   showIds: showId.value ? [showId.value] : [],
   seasonIds: seasonId.value ? [seasonId.value] : [],
@@ -161,25 +203,27 @@ const goHome = () => navigateTo('/')
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col">
+  <SplitShell>
     <Transition name="ob-step" mode="out-in">
       <!-- 1. Interest (required: no Skip) -->
-      <OnboardingShell v-if="step === 'interest'" key="interest" title="What are you into?" subtitle="Pick your interests to discover people, communities, and experiences you'll love.">
+      <OnboardingShell v-if="step === 'interest'" key="interest" :step="1" :steps="STEPS" title="What are you into?" subtitle="Pick your interests to discover people, communities, and experiences you'll love." hint="Sets what you see first. Tap again to undo.">
         <div class="flex flex-wrap gap-3">
           <ChoiceChip
-              v-for="c in categories?.items ?? []"
+              v-for="(c, i) in categories?.items ?? []"
               :key="c.id"
-              :selected="categoryId === c.id"
+              class="cv-rise"
+              :style="{ '--i': i }"
+              :selected="categoryIds.includes(c.id)"
               :disabled="!c.active"
               :title="c.active ? undefined : 'Coming soon'"
-              @click="pickCategory(c.id)"
+              @click="toggleCategory(c.id)"
           >
             <UIcon :name="CATEGORY_ICONS[c.slug] ?? 'i-lucide-star'" class="size-5" />
             {{ c.name }}
           </ChoiceChip>
         </div>
         <template #footer>
-          <UButton label="Next" variant="brand" block class="disabled:opacity-40" :disabled="!categoryId" :loading="busy" @click="go('country')" />
+          <UButton label="Next" variant="brand" block class="disabled:opacity-40" :disabled="!categoryIds.length" :loading="busy" @click="go('country')" />
         </template>
       </OnboardingShell>
 
@@ -187,8 +231,11 @@ const goHome = () => navigateTo('/')
       <OnboardingShell
           v-else-if="step === 'country'"
           key="country"
+          :step="2"
+          :steps="STEPS"
           title="Where's your show from?"
-          :subtitle="`${category?.name ?? 'Your interest'} is picked. Now choose the country whose shows you follow.`"
+          :subtitle="`${interestLabel} is picked. Now choose the country whose shows you follow.`"
+          hint="Narrows your shows. Skip to see them all."
           can-go-back
           can-skip
           @back="back"
@@ -201,7 +248,7 @@ const goHome = () => navigateTo('/')
           <USkeleton v-for="n in 9" :key="n" class="h-11 w-28 rounded-full" />
         </div>
         <div v-else class="flex flex-wrap gap-3">
-          <ChoiceChip v-for="c in visibleCountries" :key="c.id" :selected="countryId === c.id" @click="pickCountry(c.id)">
+          <ChoiceChip v-for="(c, i) in visibleCountries" :key="c.id" class="cv-rise" :style="{ '--i': Math.min(i, 12) }" :selected="countryId === c.id" @click="pickCountry(c.id)">
             <UIcon :name="`i-flag-${c.code.toLowerCase()}-4x3`" class="size-4 shrink-0" />
             {{ c.name }}
           </ChoiceChip>
@@ -223,8 +270,11 @@ const goHome = () => navigateTo('/')
       <OnboardingShell
           v-else-if="step === 'show'"
           key="show"
+          :step="3"
+          :steps="STEPS"
           title="Pick your show"
           :subtitle="country ? `${category?.name ?? ''} shows airing in ${country.name}.` : `${category?.name ?? ''} shows.`"
+          hint="Finds the Stars from it. Skip to see everyone."
           can-go-back
           can-skip
           @back="back"
@@ -238,7 +288,7 @@ const goHome = () => navigateTo('/')
           {{ showQuery.trim() ? `No shows match “${showQuery.trim()}”.` : 'No shows here yet. You can skip this step.' }}
         </p>
         <div v-else class="flex flex-col gap-3">
-          <ChoiceRow v-for="s in visibleShows" :key="s.id" name="show" :value="s.id" :selected="showId === s.id" @select="pickShow(s.id)">
+          <ChoiceRow v-for="(s, i) in visibleShows" :key="s.id" class="cv-rise" :style="{ '--i': Math.min(i, 10) }" name="show" :value="s.id" :selected="showId === s.id" @select="pickShow(s.id)">
             <AppImage :src="s.imageUrl" :alt="s.name" class="size-[52px] shrink-0 rounded-lg" />
             <span class="min-w-0">
               <span class="block truncate text-sm font-semibold text-highlighted">{{ s.name }}</span>
@@ -255,8 +305,11 @@ const goHome = () => navigateTo('/')
       <OnboardingShell
           v-else-if="step === 'season'"
           key="season"
+          :step="4"
+          :steps="STEPS"
           title="Select Season"
           subtitle="Select the season your favorite appeared in."
+          hint="Narrows the Stars to that season."
           can-go-back
           can-skip
           @back="back"
@@ -269,7 +322,7 @@ const goHome = () => navigateTo('/')
           <USkeleton v-for="n in 6" :key="n" class="h-14 w-full rounded-xl" />
         </div>
         <div v-else class="flex flex-col gap-2">
-          <ChoiceRow v-for="s in seasons?.items ?? []" :key="s.id" name="season" :value="s.id" :selected="seasonId === s.id" @select="pickSeason(s.id)">
+          <ChoiceRow v-for="(s, i) in seasons?.items ?? []" :key="s.id" class="cv-rise" :style="{ '--i': Math.min(i, 10) }" name="season" :value="s.id" :selected="seasonId === s.id" @select="pickSeason(s.id)">
             <UIcon name="i-lucide-star" class="size-5 shrink-0 text-brand-purple" />
             <span class="text-sm font-medium text-highlighted">{{ s.name }}<template v-if="s.year"> ({{ s.year }})</template></span>
           </ChoiceRow>
@@ -283,8 +336,11 @@ const goHome = () => navigateTo('/')
       <OnboardingShell
           v-else
           key="fave"
+          :step="5"
+          :steps="STEPS"
           title="Pick your Fave"
           subtitle="Pick the talents you love and connect with fans who can't get enough of them either."
+          hint="Their communities show up first."
           can-go-back
           can-skip
           @back="back"
@@ -299,8 +355,10 @@ const goHome = () => navigateTo('/')
         </p>
         <div v-else class="grid grid-cols-3 gap-3 pb-2">
           <FaveTile
-              v-for="s in visibleStars"
+              v-for="(s, i) in visibleStars"
               :key="s.id"
+              class="cv-rise"
+              :style="{ '--i': Math.min(i, 12) }"
               :name="s.name"
               :image-url="s.imageUrl"
               :selected="talentIds.includes(s.id)"
@@ -315,7 +373,11 @@ const goHome = () => navigateTo('/')
     </Transition>
 
     <WelcomeAboardModal v-model:open="welcomeOpen" @done="goHome" />
-  </div>
+
+    <template #aside>
+      <OnboardingPreview v-bind="preview" :cheer="cheer" :pulse="pulse" />
+    </template>
+  </SplitShell>
 </template>
 
 <style scoped>

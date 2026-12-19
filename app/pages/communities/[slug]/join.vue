@@ -21,6 +21,12 @@ if (c.viewerMembership?.status === 'active') await navigateTo(`/communities/${sl
 const lane = ref<LaneCode | null>(null)
 const joining = ref(false)
 const infoOpen = ref(false)
+const pulse = ref(0)
+const picked = computed(() => LANES.find(l => l.code === lane.value) ?? null)
+function pick(code: LaneCode) {
+  lane.value = code
+  pulse.value++
+}
 
 async function join() {
   if (!lane.value) return
@@ -54,7 +60,8 @@ function back() {
 </script>
 
 <template>
-  <section class="flex flex-1 flex-col" aria-labelledby="join-title">
+  <SplitShell>
+  <section class="flex flex-1 flex-col lg:flex-none" aria-labelledby="join-title">
     <div class="flex h-10 items-center justify-between">
       <UButton icon="i-cv-back" color="neutral" variant="soft" class="size-10 justify-center rounded-full p-0" aria-label="Back" @click="back" />
       <span class="text-base font-semibold text-highlighted">Join Community</span>
@@ -79,7 +86,7 @@ function back() {
     </p>
 
     <div class="mt-6 flex flex-1 flex-col gap-3 pb-2" role="radiogroup" aria-labelledby="join-title">
-      <ChoiceRow v-for="l in LANES" :key="l.code" name="lane" :value="l.code" :selected="lane === l.code" @select="lane = l.code">
+      <ChoiceRow v-for="(l, i) in LANES" :key="l.code" class="cv-rise" :style="{ '--i': i }" name="lane" :value="l.code" :selected="lane === l.code" @select="pick(l.code)">
         <img :src="l.art" alt="" width="64" height="64" class="size-16 shrink-0" loading="lazy">
         <span class="min-w-0">
           <span class="block text-sm font-semibold text-highlighted">{{ l.name }}</span>
@@ -94,4 +101,16 @@ function back() {
 
     <HowLanesModal v-model:open="infoOpen" />
   </section>
+
+    <template #aside>
+      <GhostPanel :pulse="pulse">
+        <Transition name="cv-bloom" mode="out-in">
+          <div v-if="picked" :key="picked.code" class="absolute inset-x-0 bottom-[8%] flex flex-col items-center gap-2">
+            <img :src="picked.art" alt="" width="160" height="160" class="cv-float size-40">
+            <span class="rounded-full bg-elevated px-4 py-2 text-sm font-semibold text-highlighted ring ring-default">{{ picked.name }}</span>
+          </div>
+        </Transition>
+      </GhostPanel>
+    </template>
+  </SplitShell>
 </template>

@@ -8,6 +8,7 @@ export async function loadOnboarding(userId: string) {
 export function onboardingView(status: string, row?: typeof schema.onboarding.$inferSelect) {
   const selections = {
     categoryId: row?.categoryId ?? null,
+    categoryIds: row?.categoryIds?.length ? row.categoryIds : row?.categoryId ? [row.categoryId] : [],
     countryId: row?.countryId ?? null,
     showIds: row?.showIds ?? [],
     seasonIds: row?.seasonIds ?? [],

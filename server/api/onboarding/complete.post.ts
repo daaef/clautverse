@@ -4,12 +4,14 @@ import { z } from 'zod'
 // ONB-03: finishes onboarding. Only the interest (an active category) is required; country, show, season and
 // favourite Stars are optional and can be skipped (plan decision 14).
 const body = z.object({
-  categoryId: z.uuid(),
+  // Either one interest (categoryId) or several (categoryIds, the first is the primary one).
+  categoryId: z.uuid().optional(),
+  categoryIds: z.array(z.uuid()).min(1).max(8).optional(),
   countryId: z.uuid().nullable().optional(),
   showIds: z.array(z.uuid()).max(5).optional(),
   seasonIds: z.array(z.uuid()).max(10).optional(),
   talentIds: z.array(z.uuid()).max(50).optional(),
-}).strict()
+}).strict().refine(b => !!b.categoryId || !!b.categoryIds?.length, { message: 'pick an interest', path: ['categoryIds'] })
 
 export default defineEventHandler(async (event) => {
   const me = await requireUser(event)

@@ -63,6 +63,46 @@ describe('Onboarding catalog: countries, shows, seasons, Stars', () => {
   })
 })
 
+describe('Several interests and what Stars unlock', () => {
+  it('keeps every interest picked; the first is the primary that the later steps follow', async () => {
+    const { realityTv } = await ids()
+    const slug = `zz-temp-${Date.now()}`
+    const [temp] = await sql`insert into category (slug, name, active, sort_order) values (${slug}, 'Temp', true, 99) returning id`
+    const { cookie } = await verifiedSession()
+    try {
+      const done = await api('/api/onboarding/complete', { method: 'POST', cookie, body: { categoryIds: [realityTv, temp!.id] } })
+      expect(done.status).toBe(200)
+      expect(done.body.selections).toMatchObject({ categoryId: realityTv, categoryIds: [realityTv, temp!.id] })
+      // Tapping an interest again removes it: the list shrinks, and an empty list is refused once onboarding is done.
+      const less = await api('/api/onboarding', { method: 'PUT', cookie, body: { categoryIds: [realityTv] } })
+      expect(less.body.selections.categoryIds).toEqual([realityTv])
+      expect((await api('/api/onboarding', { method: 'PUT', cookie, body: { categoryIds: [] } })).status).toBe(400)
+    }
+    finally {
+      await sql`update onboarding set category_id = ${realityTv}, category_ids = array[${realityTv}]::uuid[] where category_id = ${temp!.id}`
+      await sql`delete from category where id = ${temp!.id}`
+    }
+  })
+
+  it('refuses an interest that is not open yet, and still takes the older single categoryId', async () => {
+    const { realityTv, music } = await ids()
+    const { cookie } = await verifiedSession()
+    const bad = await api('/api/onboarding/complete', { method: 'POST', cookie, body: { categoryIds: [realityTv, music] } })
+    expect(bad.status).toBe(400)
+    expect(bad.body.error.details.fields['categoryIds[1]']).toBe('inactive')
+    expect((await api('/api/onboarding/complete', { method: 'POST', cookie, body: { categoryId: realityTv } })).status).toBe(200)
+  })
+
+  it('shows the communities a set of Stars would unlock', async () => {
+    const stars = (await sql`select id from talent where slug in ('ada', 'bisi', 'jabu')`).map(r => r.id as string)
+    const res = await api(`/api/communities?talentIds=${stars.join(',')}`)
+    expect(res.status).toBe(200)
+    expect(res.body.items.map((c: any) => c.slug).sort()).toEqual(['ada-community', 'bisi-community']) // jabu has no community
+    expect((await api('/api/communities?talentIds=not-a-uuid')).status).toBe(400)
+    expect((await api('/api/communities?talentIds=')).body.items).toEqual([]) // no Stars, so nothing unlocked
+  })
+})
+
 describe('Finishing onboarding', () => {
   it('finishes with only an interest: every other step can be skipped', async () => {
     const { realityTv } = await ids()

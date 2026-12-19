@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// For focused flows (onboarding, joining a community): one column, phone-first as in the design, and still a centred column on wide screens.
+// Plain frame for focused flows. The page puts <SplitShell> inside it, so it can fill the decorative panel.
 </script>
 
 <template>
-  <div class="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-default px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-default">
+  <div class="min-h-dvh bg-default text-default">
     <slot />
   </div>
 </template>

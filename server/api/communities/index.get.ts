@@ -5,13 +5,15 @@ import { z } from 'zod'
 const query = z.object({
   q: z.string().trim().max(60).optional(),
   talentId: z.uuid().optional(),
+  // Communities owned by any of these Stars (comma-separated ids): onboarding previews what a pick will unlock.
+  talentIds: z.string().max(2000).transform(s => s.split(',').filter(Boolean)).pipe(z.array(z.uuid()).max(50)).optional(),
   categoryId: z.uuid().optional(),
   sort: z.enum(['popular', 'newest', 'name']).default('popular'),
   ...pageQuery,
 })
 
 export default defineEventHandler(async (event) => {
-  const { q, talentId, categoryId, sort, limit, cursor } = readQuery(event, query)
+  const { q, talentId, talentIds: starIds, categoryId, sort, limit, cursor } = readQuery(event, query)
   const viewer = await optionalUser(event)
   if (!viewer) await rateLimit(event, 'public-read', clientIp(event), PUBLIC_READ_LIMIT, 60)
   const scope = `com-${sort}`
@@ -34,6 +36,7 @@ export default defineEventHandler(async (event) => {
     // A search matches the community name or its owner Star's name, so Stars can be found by name.
     q ? or(ilike(c.name, pattern), inArray(c.ownerTalentId, db.select({ id: schema.talent.id }).from(schema.talent).where(ilike(schema.talent.name, pattern)))) : undefined,
     talentId ? eq(c.ownerTalentId, talentId) : undefined,
+    starIds ? (starIds.length ? inArray(c.ownerTalentId, starIds) : sql`false`) : undefined,
     talentIds ? inArray(c.ownerTalentId, talentIds) : undefined,
     keyset,
   )).orderBy(...order).limit(limit + 1)

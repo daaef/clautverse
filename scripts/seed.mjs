@@ -209,7 +209,7 @@ const PARTIES = [
 
 await sql.begin(async (tx) => {
   for (const [slug, name, active, sort] of CATEGORIES)
-    await tx`insert into category (slug, name, active, sort_order) values (${slug}, ${name}, ${active}, ${sort}) on conflict (slug) do nothing`
+    await tx`insert into category (slug, name, active, sort_order) values (${slug}, ${name}, ${active}, ${sort}) on conflict (slug) do update set sort_order = excluded.sort_order`
   for (const [code, name] of COUNTRIES)
     await tx`insert into country (code, name) values (${code}, ${name}) on conflict (code) do nothing`
   const [{ id: realityTv }] = await tx`select id from category where slug = 'reality-tv'`
@@ -253,8 +253,8 @@ await sql.begin(async (tx) => {
   // Onboarding picks for everyone who has started onboarding.
   for (const [username, , , , ob] of USERS) {
     if (ob === 'not_started') continue
-    await tx`insert into onboarding (user_id, category_id, talent_ids, completed_at)
-      values (${uid(username)}, ${realityTv}, ${[talentId.ada, talentId.bisi]}, ${ob === 'completed' ? ago(29) : null}) on conflict (user_id) do nothing`
+    await tx`insert into onboarding (user_id, category_id, category_ids, talent_ids, completed_at)
+      values (${uid(username)}, ${realityTv}, ${[realityTv]}, ${[talentId.ada, talentId.bisi]}, ${ob === 'completed' ? ago(29) : null}) on conflict (user_id) do nothing`
   }
 
   for (const [key, star, name, description, status] of COMMUNITIES)
