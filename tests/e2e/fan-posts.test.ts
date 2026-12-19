@@ -27,7 +27,7 @@ async function talentWithCommunity(a: S) {
 }
 async function member(communityId: string) {
   const f = await fan()
-  expect((await api(`/api/communities/${communityId}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'rider' } })).status).toBe(201)
+  expect((await api(`/api/communities/${communityId}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'solo_stan' } })).status).toBe(201)
   return f
 }
 const write = (s: S | null, communityId: string, text: string, headers?: Record<string, string>) =>

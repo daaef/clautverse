@@ -11,7 +11,7 @@
     "typecheck": "nuxt typecheck",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "node scripts/seed.mjs",
+    "db:seed": "node --env-file=.env scripts/seed.mjs",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:e2e": "vitest run --project e2e",
@@ -30,6 +30,7 @@
     "not dead"
   ],
   "dependencies": {
+    "@iconify-json/flag": "^1.2.18",
     "@internationalized/date": "^3.12.4",
     "@nuxt/image": "^2.2.1",
     "@nuxt/ui": "^4.13.1",

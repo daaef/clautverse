@@ -45,8 +45,17 @@ const USERS = [
 ]
 const uid = (username) => `demo_${username}`
 
-const CATEGORIES = [['reality-tv', 'Reality TV', true, 0], ['music', 'Music', false, 1], ['sports', 'Sports', false, 2]]
-const COUNTRIES = [['NG', 'Nigeria'], ['GH', 'Ghana'], ['ZA', 'South Africa'], ['KE', 'Kenya']]
+// Only Reality TV is open at launch; the rest show as "coming soon" in onboarding.
+const CATEGORIES = [
+  ['reality-tv', 'Reality TV', true, 0], ['sports', 'Sports', false, 1], ['music', 'Music', false, 2],
+  ['content-creators', 'Content Creators', false, 3], ['influencers', 'Influencers', false, 4],
+  ['movies', 'Movies', false, 5], ['tv-shows', 'TV Shows', false, 6], ['tech', 'Tech', false, 7],
+]
+const COUNTRIES = [
+  ['NG', 'Nigeria'], ['GH', 'Ghana'], ['ZA', 'South Africa'], ['KE', 'Kenya'],
+  // The onboarding "Where's your show from?" list. Countries without a show yet show an empty state.
+  ['US', 'USA'], ['GB', 'United Kingdom'], ['NL', 'Netherlands'], ['AU', 'Australia'], ['AR', 'Argentina'], ['KR', 'South Korea'], ['NZ', 'New Zealand'],
+]
 
 // [slug, name, country, knownFor, bio, owner username or null]
 const STARS = [
@@ -56,6 +65,39 @@ const STARS = [
   ['kemi', 'Kemi', 'GH', 'Housemate, Season 11 · 2026', 'Rising Star from Accra. Joined Clautverse through a Star application.', 'kemi_official'],
   ['jabu', 'Jabu', 'ZA', 'Housemate, Season 9 · 2024', 'Season 9 wildcard entry.', null],
   ['ada-s7', 'Ada', 'KE', 'Housemate, Season 7 · 2022', 'Same name, different Ada: shows why "known for" matters.', null],
+  // Fictional US contestants so the onboarding "Pick your Fave" grid has enough faces. No owner, so no community.
+  ['mara-quinn', 'Mara Quinn', 'US', 'Contestant, Season 7 · 2025', 'Fictional demo Star.', null],
+  ['dex-holloway', 'Dex Holloway', 'US', 'Contestant, Season 7 · 2025', 'Fictional demo Star.', null],
+  ['nia-castell', 'Nia Castell', 'US', 'Contestant, Season 7 · 2025', 'Fictional demo Star.', null],
+  ['leo-varga', 'Leo Varga', 'US', 'Contestant, Season 7 · 2025', 'Fictional demo Star.', null],
+  ['sora-baines', 'Sora Baines', 'US', 'Contestant, Season 7 · 2025', 'Fictional demo Star.', null],
+  ['eli-moreau', 'Eli Moreau', 'US', 'Contestant, Season 7 · 2025', 'Fictional demo Star.', null],
+  ['tess-okoro', 'Tess Okoro', 'US', 'Contestant, Season 7 · 2025', 'Fictional demo Star.', null],
+  ['rafe-lindqvist', 'Rafe Lindqvist', 'US', 'Contestant, Season 7 · 2025', 'Fictional demo Star.', null],
+]
+
+// Fictional shows for onboarding: [slug, name, network, country, seasons, year of the latest season]
+const SHOWS = [
+  ['sunset-villa', 'Sunset Villa', 'StreamBox', 'US', 7, 2025],
+  ['tower-rivals', 'Tower Rivals', 'NorthCast', 'US', 5, 2025],
+  ['the-matchmaker', 'The Matchmaker', 'Lumen', 'US', 12, 2025],
+  ['dynasty-row', 'Dynasty Row', 'Orbit', 'US', 6, 2025],
+  ['pearl-coast-rules', 'Pearl Coast Rules', 'Bravura', 'US', 9, 2025],
+  ['castaway-cove', 'Castaway Cove', 'NorthCast', 'US', 8, 2025],
+  ['shoreline-singles', 'Shoreline Singles', 'Beacon One', 'GB', 8, 2025],
+  ['house-of-eight', 'House of Eight', 'Zuri TV', 'NG', 10, 2025],
+  ['lantern-matchmaker', 'Lantern Matchmaker', 'Lantern', 'NG', 4, 2025],
+  ['cape-villa', 'Cape Villa', 'Protea One', 'ZA', 9, 2024],
+  ['accra-tower', 'Accra Tower', 'Gold Coast TV', 'GH', 11, 2026],
+]
+// Which Stars appeared in which season: [show slug, season number, star slugs]
+const APPEARANCES = [
+  ['house-of-eight', 10, ['ada', 'bisi', 'chidi']],
+  ['house-of-eight', 7, ['ada-s7']],
+  ['cape-villa', 9, ['jabu']],
+  ['accra-tower', 11, ['kemi']],
+  ['sunset-villa', 7, ['mara-quinn', 'dex-holloway', 'nia-castell', 'leo-varga', 'sora-baines', 'eli-moreau', 'tess-okoro', 'rafe-lindqvist']],
+  ['tower-rivals', 5, ['mara-quinn', 'leo-varga', 'tess-okoro']],
 ]
 
 // [community key, owner star slug, name, description, status]
@@ -70,11 +112,11 @@ const RULES = 'Be kind. No spoilers without a warning. No self-promotion.'
 
 // Members per community in join order (position = Original number). [username, lane, status]
 const MEMBERS = {
-  ada: [['tunde', 'rider'], ['zara', 'fandom_builder'], ['femi', 'analyst'], ['ngozi', 'creator'], ['kwame', 'mutual'], ['amara', 'builder'],
-    ['sipho', 'rider'], ['lola', 'creator', 'left'], ['dayo', 'rider'], ['spam_bot_99', 'rider', 'removed'], ['bisi_official', 'mutual']],
-  bisi: [['zara', 'creator'], ['lola', 'fandom_builder'], ['efua', 'rider'], ['ngozi', 'analyst'], ['amara', 'mutual'], ['dayo', 'builder']],
-  chidi: [['femi', 'rider'], ['kwame', 'creator'], ['tunde', 'rider'], ['sipho', 'analyst'], ['efua', 'mutual']],
-  jabu: [['dayo', 'rider'], ['ngozi', 'analyst']],
+  ada: [['tunde', 'solo_stan'], ['zara', 'fandom_builder'], ['femi', 'fact_checker'], ['ngozi', 'shipper'], ['kwame', 'community_fan'], ['amara', 'community_fan'],
+    ['sipho', 'solo_stan'], ['lola', 'shipper', 'left'], ['dayo', 'solo_stan'], ['spam_bot_99', 'solo_stan', 'removed'], ['bisi_official', 'community_fan']],
+  bisi: [['zara', 'shipper'], ['lola', 'fandom_builder'], ['efua', 'solo_stan'], ['ngozi', 'fact_checker'], ['amara', 'community_fan'], ['dayo', 'community_fan']],
+  chidi: [['femi', 'solo_stan'], ['kwame', 'shipper'], ['tunde', 'solo_stan'], ['sipho', 'fact_checker'], ['efua', 'community_fan']],
+  jabu: [['dayo', 'solo_stan'], ['ngozi', 'fact_checker']],
 }
 
 // [key, community, author username, type, audience, status, days ago (negative = future), body, teaser]
@@ -167,7 +209,7 @@ const PARTIES = [
 
 await sql.begin(async (tx) => {
   for (const [slug, name, active, sort] of CATEGORIES)
-    await tx`insert into category (slug, name, active, sort_order) values (${slug}, ${name}, ${active}, ${sort}) on conflict (slug) do nothing`
+    await tx`insert into category (slug, name, active, sort_order) values (${slug}, ${name}, ${active}, ${sort}) on conflict (slug) do update set sort_order = excluded.sort_order`
   for (const [code, name] of COUNTRIES)
     await tx`insert into country (code, name) values (${code}, ${name}) on conflict (code) do nothing`
   const [{ id: realityTv }] = await tx`select id from category where slug = 'reality-tv'`
@@ -194,11 +236,25 @@ await sql.begin(async (tx) => {
   }
   const talentId = Object.fromEntries((await tx`select id, slug from talent`).map(r => [r.slug, r.id]))
 
+  // Shows, their seasons (newest = the year above, one season per year) and who appeared in them.
+  for (const [slug, name, network, cc, seasons, lastYear] of SHOWS) {
+    await tx`insert into show (slug, name, network, category_id, country_id, image_url)
+      values (${slug}, ${name}, ${network}, ${realityTv}, ${countryId[cc]}, ${`https://picsum.photos/seed/${slug}-show/200/200`}) on conflict (slug) do nothing`
+    const [{ id: showId }] = await tx`select id from show where slug = ${slug}`
+    for (let n = 1; n <= seasons; n++)
+      await tx`insert into season (show_id, number, name, year) values (${showId}, ${n}, ${`Season ${n}`}, ${lastYear - (seasons - n)}) on conflict (show_id, number) do nothing`
+  }
+  for (const [showSlug, number, stars] of APPEARANCES) {
+    const [{ id: seasonId }] = await tx`select se.id from season se join show sh on sh.id = se.show_id where sh.slug = ${showSlug} and se.number = ${number}`
+    for (const star of stars)
+      await tx`insert into season_talent (season_id, talent_id) values (${seasonId}, ${talentId[star]}) on conflict do nothing`
+  }
+
   // Onboarding picks for everyone who has started onboarding.
   for (const [username, , , , ob] of USERS) {
     if (ob === 'not_started') continue
-    await tx`insert into onboarding (user_id, category_id, talent_ids, completed_at)
-      values (${uid(username)}, ${realityTv}, ${[talentId.ada, talentId.bisi]}, ${ob === 'completed' ? ago(29) : null}) on conflict (user_id) do nothing`
+    await tx`insert into onboarding (user_id, category_id, category_ids, talent_ids, completed_at)
+      values (${uid(username)}, ${realityTv}, ${[realityTv]}, ${[talentId.ada, talentId.bisi]}, ${ob === 'completed' ? ago(29) : null}) on conflict (user_id) do nothing`
   }
 
   for (const [key, star, name, description, status] of COMMUNITIES)
@@ -215,6 +271,12 @@ await sql.begin(async (tx) => {
           ${status === 'active' ? null : ago(3)}, ${removed ? 1 : 0}, ${removed ? ahead(27) : null}) on conflict do nothing`
     }
     await tx`update community set originals_assigned = greatest(originals_assigned, ${position}) where id = ${id(`community:${key}`)}`
+  }
+
+  // Demo moderators: members the Star trusts. They can review fan posts, run missions and create watch parties.
+  for (const [key, mods] of Object.entries({ ada: ['zara', 'ngozi'], bisi: ['lola'], chidi: ['kwame'] })) {
+    for (const username of mods)
+      await tx`insert into community_moderator (community_id, user_id, added_by) values (${id(`community:${key}`)}, ${uid(username)}, ${uid(`${key}_official`)}) on conflict do nothing`
   }
 
   for (const [key, c, author, type, audience, status, days, body, teaser] of DROPS) {

@@ -8,6 +8,8 @@ const body = z.object({
   description: z.string().trim().max(2000).default(''),
   xpReward: z.number().int(),
   deadline: z.iso.datetime({ offset: true }).optional(),
+  // Optional goal shown as "Target: N" with a progress bar.
+  targetCount: z.number().int().min(1).max(10_000_000).optional(),
   completionPolicy: z.object({ review: z.enum(['auto', 'owner']), proof: z.enum(['none', 'link', 'text']) }).strict(),
 }).strict()
 
@@ -22,7 +24,7 @@ export default defineEventHandler(async (event) => {
     return missionView(r.mission, r.creator)
   }
   const comm = await loadVisibleCommunity(input.communityId, u)
-  if (!isAdmin(u) && !(await isCommunityOwner(comm, u.id))) throw apiError('FORBIDDEN', 'Only the community\'s talent can create missions.')
+  if (!(await canModerate(comm, u))) throw apiError('FORBIDDEN', 'Only the community\'s Star or moderators can create missions.')
   const rules = await getXpRules()
   if (input.xpReward < rules.missionXpMin || input.xpReward > rules.missionXpMax)
     throw apiError('VALIDATION_FAILED', `XP reward must be between ${rules.missionXpMin} and ${rules.missionXpMax}.`, { fields: { xpReward: 'out_of_range' } })
@@ -33,7 +35,7 @@ export default defineEventHandler(async (event) => {
   const m = await useDb().transaction(async (tx) => {
     const [row] = await tx.insert(schema.mission).values({
       communityId: comm.id, creatorId: u.id, title: input.title, description: input.description, xpReward: input.xpReward,
-      deadline, status: 'approved', review: input.completionPolicy.review, proof: input.completionPolicy.proof,
+      deadline, targetCount: input.targetCount ?? null, status: 'approved', review: input.completionPolicy.review, proof: input.completionPolicy.proof,
     }).returning()
     await saveIdempotent(tx, u.id, 'mission.create', key, row!.id)
     return row!

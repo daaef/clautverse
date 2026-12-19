@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
     return partyView(r.party, r.host)
   }
   const comm = await loadVisibleCommunity(input.communityId, u)
-  if (!isAdmin(u) && !(await isCommunityOwner(comm, u.id))) throw apiError('FORBIDDEN', 'Only the community\'s talent can create watch parties.')
+  if (!(await canModerate(comm, u))) throw apiError('FORBIDDEN', 'Only the community\'s Star or moderators can create watch parties.')
   const startsAt = new Date(input.startsAt)
   const endsAt = input.endsAt ? new Date(input.endsAt) : null
   assertPartyTimes(startsAt, endsAt, true)

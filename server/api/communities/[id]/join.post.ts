@@ -4,7 +4,7 @@ import { z } from 'zod'
 // COM-03. The community row lock serialises joins, so at most 100 Originals positions are ever
 // handed out; positions are permanent and never reassigned (decision 6).
 const body = z.object({
-  lane: z.enum(['rider', 'fandom_builder', 'builder', 'analyst', 'creator', 'mutual']),
+  lane: z.enum(LANE_CODES),
   alertsEnabled: z.boolean().optional(),
 }).strict()
 

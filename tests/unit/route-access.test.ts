@@ -17,6 +17,12 @@ describe('authRedirect', () => {
     expect(authRedirect('/onboarding', null)).toBe('/auth/sign-in')
   })
 
+  it('sends a guest who opens the lane step of a community to sign in', () => {
+    expect(authRedirect('/communities/wizkid-fc/join', null)).toBe('/auth/sign-in')
+    expect(authRedirect('/communities/wizkid-fc', null)).toBeNull()
+    expect(authRedirect('/communities/wizkid-fc/join/extra', null)).toBeNull()
+  })
+
   it('keeps an unverified session on the verify step', () => {
     expect(authRedirect('/auth/verify', unverified)).toBeNull()
     for (const p of ['/', '/auth', '/auth/sign-in', '/auth/complete-profile', '/onboarding'])

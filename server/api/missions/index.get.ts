@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   let staff = isAdmin(viewer)
   if (communityId) {
     const comm = await loadVisibleCommunity(communityId, viewer)
-    staff ||= !!viewer && await isCommunityOwner(comm, viewer.id)
+    staff ||= await canModerate(comm, viewer)
   }
   const scope = `missions-${communityId ?? 'all'}-${status}`
   const ms = schema.mission
@@ -40,6 +40,8 @@ export default defineEventHandler(async (event) => {
     .innerJoin(schema.community, eq(schema.community.id, ms.communityId))
     .leftJoin(schema.user, eq(schema.user.id, ms.creatorId))
     .where(and(visible, where)).orderBy(...order).limit(limit + 1)
-  const mine = await viewerCompletions(viewer?.id, rows.map(r => r.mission.id))
-  return toPage(rows, limit, scope, r => key(r.mission), r => missionView(r.mission, r.creator, mine.get(r.mission.id) ?? null))
+  const ids = rows.map(r => r.mission.id)
+  const mine = await viewerCompletions(viewer?.id, ids)
+  const done = await approvedCounts(ids)
+  return toPage(rows, limit, scope, r => key(r.mission), r => missionView(r.mission, r.creator, mine.get(r.mission.id) ?? null, done.get(r.mission.id) ?? 0))
 })

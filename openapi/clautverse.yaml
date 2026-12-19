@@ -1401,7 +1401,8 @@ paths:
   /api/communities:
     get:
       operationId: COM_01
-      summary: COM-01 GET /api/communities
+      summary: COM-01 GET /api/communities?q=&categoryId=&talentIds=&sort=&limit=&cursor=
+      description: "Communities, most popular first. q matches the community name or its owner Star's name; categoryId filters by interest; talentIds (comma-separated Star ids) lists the communities those Stars own, which onboarding uses to show what a pick unlocks. Cursor paged."
       tags:
         - COM
       x-route-id: COM-01
@@ -1411,7 +1412,26 @@ paths:
           description: Success
         default:
           $ref: '#/components/responses/Error'
-      parameters: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: "Name of the community or of its Star"
+          schema:
+            type: string
+        - name: categoryId
+          in: query
+          required: false
+          description: "Interest (category id)"
+          schema:
+            type: string
+        - name: talentIds
+          in: query
+          required: false
+          description: "Comma-separated Star ids, at most 50"
+          schema:
+            type: string
+
   /api/banners:
     get:
       operationId: EXP_01
@@ -1567,20 +1587,20 @@ paths:
                 lane:
                   type: string
                   enum:
-                    - rider
+                    - solo_stan
                     - fandom_builder
-                    - builder
-                    - analyst
-                    - creator
-                    - mutual
-                  example: rider
+                    - community_fan
+                    - fact_checker
+                    - shipper
+                  example: solo_stan
+                  description: "The fan lane picked in What kind of fan? (the five lanes of the design). Changing it later from settings is planned."
                 alertsEnabled:
                   type: boolean
                   example: true
               required:
                 - lane
             example:
-              lane: rider
+              lane: solo_stan
               alertsEnabled: true
   /api/communities/{id}/leave:
     post:
@@ -1624,6 +1644,90 @@ paths:
           description: Success
         default:
           $ref: '#/components/responses/Error'
+  /api/communities/{id}/moderators:
+    get:
+      operationId: MOD_01
+      summary: MOD-01 GET /api/communities/:id/moderators
+      description: "The community's moderators. Visible to the Star, admins and the moderators."
+      tags:
+        - MOD
+      x-route-id: MOD-01
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+            format: uuid
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: MOD_02
+      summary: MOD-02 POST /api/communities/:id/moderators
+      description: "The Star or an admin appoints a member as moderator (201; already one: 200). Moderators review held fan posts, create missions and review completions, create watch parties and see the member list; they cannot change settings or appoint others. At most 10 per community. A moderator who leaves or is removed stops being one."
+      tags:
+        - MOD
+      x-route-id: MOD-02
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+            format: uuid
+      responses:
+        '201':
+          description: Appointed
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  example: demo_zara
+                  description: A member of this community (not the Star).
+              required:
+                - userId
+  /api/communities/{id}/moderators/{userId}:
+    delete:
+      operationId: MOD_03
+      summary: MOD-03 DELETE /api/communities/:id/moderators/:userId
+      description: "The Star or an admin removes a moderator; a moderator may remove themselves. 204 either way."
+      tags:
+        - MOD
+      x-route-id: MOD-03
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+            format: uuid
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: demo_zara
+      responses:
+        '204':
+          description: Removed
+        default:
+          $ref: '#/components/responses/Error'
   /api/communities/{id}/originals:
     get:
       operationId: COM_08
@@ -1648,11 +1752,21 @@ paths:
   /api/countries:
     get:
       operationId: CAT_02
-      summary: CAT-02 GET /api/countries (all countries, for Star profiles)
+      summary: CAT-02 GET /api/countries?categoryId= (all countries)
+      description: "Every country. With categoryId the list is ordered by how many active shows each country has in that category (most first) and each item carries showCount; onboarding uses it for the Popular countries."
       tags:
         - CAT
       x-route-id: CAT-02
       x-status: implemented
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          description: "Order by the number of active shows in this category"
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
       responses:
         '200':
           description: Success
@@ -2527,6 +2641,11 @@ paths:
                   type: string
                   example: 2026-12-05T19:00:00+01:00
                   format: date-time
+                targetCount:
+                  type: integer
+                  minimum: 1
+                  example: 1000
+                  description: "Optional goal shown as Target: N with a progress bar; responses carry targetCount and completedCount (approved completions). Creators are the Star, an appointed moderator or an admin."
                 completionPolicy:
                   type: object
                   properties:
@@ -2830,6 +2949,40 @@ paths:
                   type: string
                   format: uuid
                   example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                categoryIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 8
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Several interests (up to 8); the first is the primary. Replaces categoryId when sent."
+                notifyCategoryIds:
+                  type: array
+                  maxItems: 8
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Interests not open yet that the fan wants to hear about."
+                countryId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: "The country whose shows the fan follows (optional, can be skipped)"
+                showIds:
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Shows the fan follows, from the chosen category and country (optional)"
+                seasonIds:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Seasons of the chosen shows (optional)"
                 talentIds:
                   type: array
                   items:
@@ -2865,22 +3018,53 @@ paths:
                   type: string
                   format: uuid
                   example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                  description: "One interest. Send either this or categoryIds; an interest is the only required choice, every other step can be skipped."
+                categoryIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 8
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Several interests (up to 8). The first is the primary one: the country, show, season and Star steps follow it."
+                notifyCategoryIds:
+                  type: array
+                  maxItems: 8
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Interests that are not open yet which the fan wants to hear about. Open interests are refused here (already_open)."
+                countryId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: "Optional"
+                showIds:
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Optional"
+                seasonIds:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Optional"
                 talentIds:
                   type: array
                   items:
                     type: string
                     format: uuid
-                  example: &a2
+                  example:
                     - 7c9e6679-7425-40de-944b-e07fc1f90ae7
-                  description: favourite Stars, from the chosen category
-                  minItems: 1
+                  description: favourite Stars (optional), from the chosen category
                   maxItems: 50
-              required:
-                - categoryId
-                - talentIds
+              description: "Needs categoryId or categoryIds."
             example:
               categoryId: 7c9e6679-7425-40de-944b-e07fc1f90ae7
-              talentIds: *a2
   /api/plans:
     get:
       operationId: PLN_01
@@ -3250,10 +3434,69 @@ paths:
           description: Success
         default:
           $ref: '#/components/responses/Error'
+  /api/shows:
+    get:
+      operationId: CAT_03
+      summary: CAT-03 GET /api/shows?categoryId=&countryId=&q=
+      description: "Active shows (name, network, image), A to Z. Open to guests. Onboarding's Pick your show step."
+      tags:
+        - CAT
+      x-route-id: CAT-03
+      x-status: implemented
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          description: "Only shows in this category"
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        - name: countryId
+          in: query
+          required: false
+          description: "Only shows from this country"
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            example: villa
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/seasons:
+    get:
+      operationId: CAT_04
+      summary: CAT-04 GET /api/seasons?showId=
+      description: "The seasons of one show, newest first. 404 for an unknown or inactive show. Open to guests."
+      tags:
+        - CAT
+      x-route-id: CAT-04
+      x-status: implemented
+      parameters:
+        - name: showId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
   /api/talents:
     get:
       operationId: CAT_05
-      summary: CAT-05 GET /api/talents?categoryId=&q=
+      summary: CAT-05 GET /api/talents?categoryId=&countryId=&showId=&seasonId=&q=
       tags:
         - CAT
       x-route-id: CAT-05
@@ -3262,6 +3505,30 @@ paths:
         - name: categoryId
           in: query
           required: false
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        - name: countryId
+          in: query
+          required: false
+          description: "Stars from this country"
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        - name: showId
+          in: query
+          required: false
+          description: "Stars who appeared in any season of this show"
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        - name: seasonId
+          in: query
+          required: false
+          description: "Stars who appeared in this season"
           schema:
             type: string
             format: uuid

@@ -23,6 +23,27 @@ export const country = pgTable('country', {
   name: text('name').notNull(),
 })
 
+// A TV show in a category and country, shown in onboarding ("Pick your show"). Fictional in demo data.
+export const show = pgTable('show', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  categoryId: uuid('category_id').notNull().references(() => category.id),
+  countryId: uuid('country_id').notNull().references(() => country.id),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  // Where it airs, e.g. a channel or streaming service (the grey line under the name).
+  network: text('network'),
+  imageUrl: text('image_url'),
+  active: boolean('active').notNull().default(true),
+}, t => [index('show_category_country_idx').on(t.categoryId, t.countryId)])
+
+export const season = pgTable('season', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  showId: uuid('show_id').notNull().references(() => show.id),
+  number: integer('number').notNull(),
+  name: text('name').notNull(),
+  year: integer('year'),
+}, t => [unique('season_show_number_uq').on(t.showId, t.number)])
+
 export const talent = pgTable('talent', {
   id: uuid('id').primaryKey().defaultRandom(),
   slug: text('slug').notNull().unique(),
@@ -39,10 +60,24 @@ export const talent = pgTable('talent', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
-// One row per user; holds resumable onboarding picks (ONB-01..03).
+// Which Stars appeared in which season (drives "Pick your Fave" after a season is chosen).
+export const seasonTalent = pgTable('season_talent', {
+  seasonId: uuid('season_id').notNull().references(() => season.id),
+  talentId: uuid('talent_id').notNull().references(() => talent.id),
+}, t => [primaryKey({ columns: [t.seasonId, t.talentId] })])
+
+// One row per user; holds resumable onboarding picks (ONB-01..03). Only the category is required to finish.
+
 export const onboarding = pgTable('onboarding', {
   userId: text('user_id').primaryKey().references(() => user.id, { onDelete: 'cascade' }),
+  // The first interest picked ("primary") drives the later steps; categoryIds lists every interest picked.
   categoryId: uuid('category_id').references(() => category.id),
+  categoryIds: uuid('category_ids').array().notNull().default([]),
+  // Interests that are not open yet which the fan asked to hear about ("notify me when it opens").
+  notifyCategoryIds: uuid('notify_category_ids').array().notNull().default([]),
+  countryId: uuid('country_id').references(() => country.id),
+  showIds: uuid('show_ids').array().notNull().default([]),
+  seasonIds: uuid('season_ids').array().notNull().default([]),
   talentIds: uuid('talent_ids').array().notNull().default([]),
   completedAt: timestamp('completed_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -99,6 +134,14 @@ export const membership = pgTable('membership', {
   unique('membership_user_community_uq').on(t.userId, t.communityId),
   unique('membership_original_position_uq').on(t.communityId, t.originalPosition),
 ])
+
+// People the Star (or an admin) trusts to help run a community. Fans who are members; the Star stays the owner.
+export const communityModerator = pgTable('community_moderator', {
+  communityId: uuid('community_id').notNull().references(() => community.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  addedBy: text('added_by').references(() => user.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.communityId, t.userId] })])
 
 export const talentApplication = pgTable('talent_application', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -252,6 +295,8 @@ export const mission = pgTable('mission', {
   description: text('description').notNull().default(''),
   xpReward: integer('xp_reward').notNull(),
   deadline: timestamp('deadline', { withTimezone: true }),
+  // How many fans the Star hopes will complete it (the "Target: 1000" on the card). Optional: without one there is no progress bar.
+  targetCount: integer('target_count'),
   status: text('status', { enum: ['pending', 'approved', 'rejected', 'closed'] }).notNull().default('approved'),
   review: text('review', { enum: ['auto', 'owner'] }).notNull(),
   proof: text('proof', { enum: ['none', 'link', 'text'] }).notNull(),

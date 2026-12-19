@@ -60,7 +60,7 @@ function back() {
       <AppImage :src="c.coverUrl ?? c.imageUrl" :alt="c.name" class="aspect-16/10 w-full" />
       <div class="absolute inset-0 bg-linear-to-t from-default via-default/20 to-default/40" aria-hidden="true" />
       <UButton
-          icon="i-lucide-chevron-left"
+          icon="i-cv-back"
           color="neutral"
           variant="soft"
           class="absolute top-3 left-4 rounded-full"

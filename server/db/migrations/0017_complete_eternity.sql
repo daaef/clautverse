@@ -1,0 +1,1 @@
+ALTER TABLE "onboarding" ADD COLUMN "notify_category_ids" uuid[] DEFAULT '{}' NOT NULL;

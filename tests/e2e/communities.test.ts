@@ -32,7 +32,7 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     ['missing', {}],
     ['invalid', { lane: 'not_a_real_lane' }],
     ['empty', { lane: '' }],
-    ['array', { lane: ['rider', 'mutual'] }],
+    ['array', { lane: ['solo_stan', 'community_fan'] }],
     ['null', { lane: null }],
     ['oversized', { lane: 'x'.repeat(10_000) }],
   ])('rejects a %s lane without creating a membership', async (_label, body) => {
@@ -49,7 +49,7 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     expect((await api(`/api/communities/${comm.id}`)).body.memberCount).toBe(0)
   })
 
-  it.each(['rider', 'fandom_builder', 'builder', 'analyst', 'creator', 'mutual'])('accepts the %s lane and exposes it in the members list', async (lane) => {
+  it.each(['solo_stan', 'fandom_builder', 'community_fan', 'fact_checker', 'shipper'])('accepts the %s lane and exposes it in the members list', async (lane) => {
     const a = await admin()
     const comm = await newCommunity(a)
     const f = await fan()
@@ -67,7 +67,7 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     const a = await admin()
     const comm = await newCommunity(a)
     const f = await fan()
-    const first = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'rider' } })
+    const first = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'solo_stan' } })
     expect(first.status).toBe(201)
     expect((await api(`/api/communities/${comm.id}/leave`, { method: 'POST', cookie: f.cookie })).body.status).toBe('left')
     const missing = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: {} })
@@ -83,15 +83,15 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     const a = await admin()
     const comm = await newCommunity(a)
     const f = await fan()
-    const first = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'rider' } })
+    const first = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'solo_stan' } })
     expect(first.status).toBe(201)
     expect((await api(`/api/communities/${comm.id}/leave`, { method: 'POST', cookie: f.cookie })).body.status).toBe('left')
-    const back = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'creator' } })
+    const back = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'shipper' } })
     expect(back.status).toBe(200)
     // DEC-04: leave retires the position; rejoining reactivates the row without reassigning one.
-    expect(back.body).toMatchObject({ id: first.body.id, status: 'active', lane: 'creator', leftAt: null, originalPosition: null })
+    expect(back.body).toMatchObject({ id: first.body.id, status: 'active', lane: 'shipper', leftAt: null, originalPosition: null })
     const [row] = await sql`select lane, status from membership where id = ${first.body.id}`
-    expect(row).toMatchObject({ lane: 'creator', status: 'active' })
+    expect(row).toMatchObject({ lane: 'shipper', status: 'active' })
     expect((await api(`/api/communities/${comm.id}`)).body.memberCount).toBe(1)
   })
 
@@ -99,13 +99,13 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     const a = await admin()
     const comm = await newCommunity(a)
     const f = await fan()
-    const first = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'rider' } })
+    const first = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'solo_stan' } })
     expect(first.status).toBe(201)
-    const again = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'mutual' } })
+    const again = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'community_fan' } })
     expect(again.status).toBe(200)
     expect(again.body).toEqual(first.body)
     const [row] = await sql`select lane from membership where id = ${first.body.id}`
-    expect(row.lane).toBe('rider')
+    expect(row.lane).toBe('solo_stan')
     expect((await api(`/api/communities/${comm.id}`)).body.memberCount).toBe(1)
   })
 
@@ -113,26 +113,26 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     const a = await admin()
     const comm = await newCommunity(a)
     const f = await fan()
-    const first = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'rider' } })
+    const first = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'solo_stan' } })
     expect(first.status).toBe(201)
     // A first removal with the 30-day window still running.
     await sql`update membership set status = 'removed', removal_count = 1, blocked_until = now() + interval '30 days' where id = ${first.body.id}`
-    const res = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'mutual' } })
+    const res = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'community_fan' } })
     expect(res.status).toBe(403)
     expect(res.body.error).toMatchObject({ code: 'FORBIDDEN', details: { reason: 'removed' } })
     const [row] = await sql`select lane, status from membership where id = ${first.body.id}`
-    expect(row).toMatchObject({ lane: 'rider', status: 'removed' })
+    expect(row).toMatchObject({ lane: 'solo_stan', status: 'removed' })
   })
 
   it('concurrent same-user joins return one winning lane without double-counting', async () => {
     const a = await admin()
     const comm = await newCommunity(a)
     const f = await fan()
-    const results = await Promise.all(['rider', 'mutual'].map(lane => api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane } })))
+    const results = await Promise.all(['solo_stan', 'community_fan'].map(lane => api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane } })))
     expect(results.map(r => r.status).sort()).toEqual([200, 201])
     expect(results[0]!.body.id).toBe(results[1]!.body.id)
     expect(results[0]!.body.lane).toBe(results[1]!.body.lane)
-    expect(['rider', 'mutual']).toContain(results[0]!.body.lane)
+    expect(['solo_stan', 'community_fan']).toContain(results[0]!.body.lane)
     const rows = await sql`select lane from membership where community_id = ${comm.id}`
     expect(rows).toHaveLength(1)
     expect(rows[0]!.lane).toBe(results[0]!.body.lane)
@@ -144,12 +144,12 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     const a = await admin()
     const comm = await newCommunity(a)
     const notOnboarded = await verifiedSession()
-    expect((await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: notOnboarded.cookie, body: { lane: 'rider' } })).body.error.code).toBe('ONBOARDING_REQUIRED')
+    expect((await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: notOnboarded.cookie, body: { lane: 'solo_stan' } })).body.error.code).toBe('ONBOARDING_REQUIRED')
     const f = await fan()
-    const first = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'rider' } })
+    const first = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'solo_stan' } })
     expect(first.status).toBe(201)
     expect(first.body.originalPosition).toBe(1)
-    const again = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'rider' } })
+    const again = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'solo_stan' } })
     expect(again.status).toBe(200)
     expect(again.body.id).toBe(first.body.id)
     const left = await api(`/api/communities/${comm.id}/leave`, { method: 'POST', cookie: f.cookie })
@@ -157,8 +157,8 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     expect((await api(`/api/communities/${comm.id}/leave`, { method: 'POST', cookie: f.cookie })).status).toBe(200)
     expect((await api(`/api/communities/${comm.id}`)).body.memberCount).toBe(0)
     const g = await fan()
-    expect((await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: g.cookie, body: { lane: 'rider' } })).body.originalPosition).toBe(2)
-    const back = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'rider' } })
+    expect((await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: g.cookie, body: { lane: 'solo_stan' } })).body.originalPosition).toBe(2)
+    const back = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'solo_stan' } })
     // DEC-04: the retired position is never re-issued; rejoin leaves it null and the counter stays consumed.
     expect(back.body).toMatchObject({ id: first.body.id, status: 'active', originalPosition: null })
     const wall = await api(`/api/communities/${comm.id}/originals`)
@@ -170,7 +170,7 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     const a = await admin()
     const comm = await newCommunity(a)
     const f = await fan()
-    const joined = (await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'analyst' } })).body
+    const joined = (await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'fact_checker' } })).body
     // Leaving a community you are not a member of 404s.
     const outsider = await fan()
     expect((await api(`/api/communities/${comm.id}/leave`, { method: 'POST', cookie: outsider.cookie })).status).toBe(404)
@@ -186,8 +186,8 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     const [c] = await sql`select originals_assigned from community where id = ${comm.id}`
     expect(c.originals_assigned).toBe(1)
     // Rejoin is immediate and unconstrained; it does not reassign a position.
-    const back = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'mutual' } })
-    expect(back.body).toMatchObject({ status: 'active', originalPosition: null, lane: 'mutual' })
+    const back = await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'community_fan' } })
+    expect(back.body).toMatchObject({ status: 'active', originalPosition: null, lane: 'community_fan' })
     const [c2] = await sql`select originals_assigned from community where id = ${comm.id}`
     expect(c2.originals_assigned).toBe(1)
   })
@@ -197,7 +197,7 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     const comm = await newCommunity(a)
     await sql`update community set originals_assigned = 85 where id = ${comm.id}`
     const crowd = await fans(30)
-    const results = await Promise.all(crowd.map(f => api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'rider' } })))
+    const results = await Promise.all(crowd.map(f => api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'solo_stan' } })))
     expect(results.every(r => r.status === 201)).toBe(true)
     const positions = results.map(r => r.body.originalPosition).filter((p: number | null) => p !== null).sort((x: number, y: number) => x - y)
     expect(positions).toEqual(Array.from({ length: 15 }, (_, i) => 86 + i))
@@ -210,7 +210,7 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     const comm = await newCommunity(a)
     const member = await fan()
     const outsider = await fan()
-    const joined = (await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: member.cookie, body: { lane: 'rider', alertsEnabled: false } })).body
+    const joined = (await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: member.cookie, body: { lane: 'solo_stan', alertsEnabled: false } })).body
     expect(joined.alertsEnabled).toBe(false)
     expect((await api(`/api/communities/${comm.id}/members`, { cookie: outsider.cookie })).body.error.details.reason).toBe('not_member')
     const list = await api(`/api/communities/${comm.id}/members`, { cookie: member.cookie })
@@ -226,7 +226,7 @@ describe('communities and memberships (COM-01..08, ADM-08..09a)', () => {
     const a = await admin()
     const f = await fan()
     const comm = await newCommunity(a)
-    await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'rider' } })
+    await api(`/api/communities/${comm.id}/join`, { method: 'POST', cookie: f.cookie, body: { lane: 'solo_stan' } })
     expect((await api(`/api/admin/communities/${comm.id}/veto`, { method: 'POST', cookie: f.cookie, body: {} })).status).toBe(403)
     expect((await api(`/api/admin/communities/${comm.id}/veto`, { method: 'POST', cookie: a.cookie, body: { internalNote: 'spam' } })).body.status).toBe('vetoed')
     expect((await api(`/api/communities/${comm.id}`, { cookie: f.cookie })).status).toBe(404)

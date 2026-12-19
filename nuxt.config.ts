@@ -6,10 +6,16 @@ export default defineNuxtConfig({
   experimental: { viewTransition: true },
   devtools: { enabled: true },
   css: ['~/assets/css/docs.css','~/assets/css/main.css'],
-  // Hero feature icons (Iconsax, filled when active / outline when not) live in app/assets/icons and render with <UIcon name="i-cv-...">.
+  // Iconsax icons (hero features, app shell) live in app/assets/icons; every colour is currentColor so text colour themes them and render with <UIcon name="i-cv-...">.
   icon: {
     customCollections: [{ prefix: 'cv', dir: './app/assets/icons' }],
-    clientBundle: { icons: ['cv:users', 'cv:users-outline', 'cv:smartlock', 'cv:smartlock-outline', 'cv:magic-star', 'cv:magic-star-outline'] },
+    clientBundle: {
+      icons: [
+        'cv:users', 'cv:users-outline', 'cv:smartlock', 'cv:smartlock-outline', 'cv:magic-star', 'cv:magic-star-outline',
+        // App shell: always on screen, so they ship with the page instead of loading one by one.
+        'cv:home', 'cv:discover', 'cv:missions', 'cv:missions-outline', 'cv:more', 'cv:notification', 'cv:user', 'cv:back', 'cv:saved',
+      ],
+    },
   },
   colorMode: {
     preference: 'dark',

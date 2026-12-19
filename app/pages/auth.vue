@@ -22,7 +22,7 @@ useSeoMeta({
           <UButton
               :to="backTo"
               aria-label="Back to home"
-              icon="i-lucide-chevron-left"
+              icon="i-cv-back"
               color="neutral"
               variant="ghost"
               class="size-10 justify-center rounded-full bg-white/60 p-0 text-white backdrop-blur hover:bg-white/75 lg:hidden"
@@ -36,7 +36,7 @@ useSeoMeta({
               :label="backLabel"
               color="neutral"
               variant="link"
-              icon="i-lucide-circle-chevron-left"
+              icon="i-cv-back"
               class="hidden text-sm text-muted hover:text-brand-gold lg:inline-flex"
           />
         </template>

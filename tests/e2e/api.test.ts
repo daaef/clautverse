@@ -97,7 +97,7 @@ describe('catalog + onboarding (CAT, ONB)', () => {
     const { realityTv, music, ada } = await catalog()
     expect(ada).toMatchObject({ categoryId: realityTv.id, knownFor: expect.any(String) })
     expect((await api(`/api/talents?categoryId=${music.id}`)).body.items).toEqual([])
-    expect((await api('/api/shows')).status).toBe(404)
+    expect((await api('/api/shows')).status).toBe(200) // shows are back for onboarding (plan decision 14)
   })
   it('unverified users get EMAIL_NOT_VERIFIED', async () => {
     const u = newUser()
@@ -116,7 +116,7 @@ describe('catalog + onboarding (CAT, ONB)', () => {
     const { cookie } = await verifiedSession()
     expect((await api('/api/onboarding', { cookie })).body).toMatchObject({ status: 'not_started', nextStep: 'category' })
     const saved = await api('/api/onboarding', { method: 'PUT', cookie, body: { categoryId: realityTv.id } })
-    expect(saved.body).toMatchObject({ status: 'in_progress', nextStep: 'stars' })
+    expect(saved.body).toMatchObject({ status: 'in_progress', nextStep: 'country' })
     expect((await api('/api/onboarding', { cookie })).body.selections.categoryId).toBe(realityTv.id)
     const done = await api('/api/onboarding/complete', { method: 'POST', cookie, body: { categoryId: realityTv.id, talentIds: [ada.id] } })
     expect(done.status).toBe(200)
@@ -125,12 +125,11 @@ describe('catalog + onboarding (CAT, ONB)', () => {
     const repeat = await api('/api/onboarding/complete', { method: 'POST', cookie, body: { categoryId: realityTv.id, talentIds: [ada.id] } })
     expect(repeat.status).toBe(200)
   })
-  it('requires at least one Star from an active category', async () => {
+  it('requires only an active category; Stars must belong to it', async () => {
     const { realityTv, music, ada } = await catalog()
     const { cookie } = await verifiedSession()
-    const noStar = await api('/api/onboarding/complete', { method: 'POST', cookie, body: { categoryId: realityTv.id, talentIds: [] } })
-    expect(noStar.status).toBe(400)
-    expect(noStar.body.error.details.fields.talentIds).toBeDefined()
+    const noCategory = await api('/api/onboarding/complete', { method: 'POST', cookie, body: { talentIds: [ada.id] } })
+    expect(noCategory.status).toBe(400)
     const inactive = await api('/api/onboarding/complete', { method: 'POST', cookie, body: { categoryId: music.id, talentIds: [ada.id] } })
     expect(inactive.body.error.details.fields.categoryId).toBe('inactive')
     expect(inactive.body.error.details.fields['talentIds[0]']).toBe('not_in_category')

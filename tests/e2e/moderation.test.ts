@@ -26,7 +26,7 @@ async function talentWithCommunity(a: S) {
   const [c] = await sql`select c.id from community c join talent tl on tl.id = c.owner_talent_id where tl.user_id = ${t.id}`
   return { talent: t, communityId: c!.id as string }
 }
-const join = (s: S, id: string) => api(`/api/communities/${id}/join`, { method: 'POST', cookie: s.cookie, body: { lane: 'rider' } })
+const join = (s: S, id: string) => api(`/api/communities/${id}/join`, { method: 'POST', cookie: s.cookie, body: { lane: 'solo_stan' } })
 const drop = async (s: S, communityId: string, body = 'hello') =>
   (await api('/api/drops', { method: 'POST', cookie: s.cookie, body: { communityId, type: 'text', body, publishNow: true } })).body
 const report = (s: S, body: Record<string, unknown>) => api('/api/reports', { method: 'POST', cookie: s.cookie, body })

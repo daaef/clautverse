@@ -67,6 +67,24 @@ export async function loadVisibleCommunity(id: string, viewer: DbUser | null, tx
   return c
 }
 
+/** A moderator the Star (or an admin) appointed in this community. */
+export async function isCommunityModerator(communityId: string, userId: string, tx: DbOrTx = useDb()) {
+  const [row] = await tx.select({ id: schema.communityModerator.userId }).from(schema.communityModerator)
+    .where(and(eq(schema.communityModerator.communityId, communityId), eq(schema.communityModerator.userId, userId))).limit(1)
+  return !!row
+}
+
+/**
+ * Who may run a community day to day: review held fan posts, create missions and review completions, create watch
+ * parties, see the member list. The owner Star, a super admin, or an appointed moderator. Changing settings and
+ * appointing moderators stay with the owner and admins only.
+ */
+export async function canModerate(c: Community, user: DbUser | null | undefined, tx: DbOrTx = useDb()) {
+  if (!user) return false
+  if (isAdmin(user)) return true
+  return (await isCommunityOwner(c, user.id, tx)) || (await isCommunityModerator(c.id, user.id, tx))
+}
+
 export async function isCommunityOwner(c: Community, userId: string, tx: DbOrTx = useDb()) {
   if (!c.ownerTalentId) return false
   const [t] = await tx.select({ userId: schema.talent.userId }).from(schema.talent).where(eq(schema.talent.id, c.ownerTalentId)).limit(1)

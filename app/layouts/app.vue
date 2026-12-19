@@ -8,12 +8,13 @@ const notify = useNotify()
 const signingOut = ref(false)
 const showRail = computed(() => route.meta.rail !== false)
 
-interface NavItem { label: string, icon: string, to?: string, soon?: string }
+interface NavItem { label: string, icon: string, activeIcon?: string, to?: string, soon?: string }
 const nav: NavItem[] = [
-  { label: 'Home', icon: 'i-lucide-house', to: '/' },
-  { label: 'Missions', icon: 'i-lucide-flag', soon: 'Missions are being built.' },
-  { label: 'Discover', icon: 'i-lucide-compass', to: '/explore' },
+  { label: 'Home', icon: 'i-cv-home', to: '/' },
+  { label: 'Missions', icon: 'i-cv-missions-outline', activeIcon: 'i-cv-missions', soon: 'Missions are being built.' },
+  { label: 'Discover', icon: 'i-cv-discover', to: '/explore' },
 ]
+const iconFor = (item: NavItem) => (isActive(item) && item.activeIcon) || item.icon
 const isActive = (item: NavItem) => item.to === '/'
   ? route.path === '/'
   : !!item.to && (route.path.startsWith(item.to) || route.path.startsWith('/communities'))
@@ -53,21 +54,26 @@ const itemClass = (active: boolean) => active
     <!-- Phone: top bar -->
     <header class="sticky top-0 z-30 flex items-center justify-between bg-default/90 px-4 py-3 backdrop-blur lg:hidden">
       <BrandLogo img-class="h-6 w-auto" />
-      <div class="flex items-center gap-1">
+      <!-- Notifications and profile sit together in one rounded outline, as in the design. -->
+      <div class="flex items-center gap-1 rounded-full p-1 ring ring-default">
         <UButton
-            icon="i-lucide-bell"
             color="neutral"
             variant="ghost"
+            class="relative size-10 justify-center rounded-full p-0"
             aria-label="Notifications"
             @click="gate.run(() => notify.info('Coming soon', 'Notifications are being built.'))"
-        />
+        >
+          <UIcon name="i-cv-notification" class="size-5" />
+          <span class="absolute top-2 right-2 size-2.5 rounded-full bg-brand-purple" aria-hidden="true" />
+        </UButton>
         <UButton
             color="neutral"
             variant="ghost"
+            class="size-10 justify-center rounded-full p-0"
             aria-label="Profile"
             @click="gate.run(() => notify.info('Coming soon', 'Profiles are being built.'))"
         >
-          <UAvatar icon="i-lucide-user" size="sm" />
+          <UAvatar icon="i-cv-user" size="sm" />
         </UButton>
       </div>
     </header>
@@ -87,7 +93,7 @@ const itemClass = (active: boolean) => active
             :class="itemClass(isActive(item))"
             :aria-current="isActive(item) ? 'page' : undefined"
         >
-          <UIcon :name="item.icon" class="size-6 shrink-0" />
+          <UIcon :name="iconFor(item)" class="size-6 shrink-0" />
           <span class="hidden xl:inline">{{ item.label }}</span>
           <span class="sr-only xl:hidden">{{ item.label }}</span>
         </NuxtLink>
@@ -98,7 +104,7 @@ const itemClass = (active: boolean) => active
             :class="itemClass(false)"
             @click="onSoon(item)"
         >
-          <UIcon :name="item.icon" class="size-6 shrink-0" />
+          <UIcon :name="iconFor(item)" class="size-6 shrink-0" />
           <span class="hidden xl:inline">{{ item.label }}</span>
           <span class="sr-only xl:hidden">{{ item.label }}</span>
         </button>
@@ -107,7 +113,7 @@ const itemClass = (active: boolean) => active
       <div class="mt-auto">
         <UDropdownMenu :items="moreItems" :content="{ side: 'top', align: 'start' }">
           <button type="button" class="flex h-12 w-full items-center gap-4 rounded-full px-3.5 font-medium text-muted hover:text-highlighted">
-            <UIcon name="i-lucide-menu" class="size-6 shrink-0" />
+            <UIcon name="i-cv-more" class="size-6 shrink-0" />
             <span class="hidden xl:inline">More</span>
             <span class="sr-only xl:hidden">More</span>
           </button>
@@ -138,7 +144,7 @@ const itemClass = (active: boolean) => active
               :class="itemClass(isActive(item))"
               :aria-current="isActive(item) ? 'page' : undefined"
           >
-            <UIcon :name="item.icon" class="size-5" />
+            <UIcon :name="iconFor(item)" class="size-5" />
             <span v-if="isActive(item)">{{ item.label }}</span>
             <span v-else class="sr-only">{{ item.label }}</span>
           </NuxtLink>
@@ -149,14 +155,14 @@ const itemClass = (active: boolean) => active
               :class="itemClass(false)"
               @click="onSoon(item)"
           >
-            <UIcon :name="item.icon" class="size-5" />
+            <UIcon :name="iconFor(item)" class="size-5" />
             <span class="sr-only">{{ item.label }}</span>
           </button>
         </li>
         <li>
           <UDropdownMenu :items="moreItems" :content="{ side: 'top', align: 'end' }">
             <button type="button" class="flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium" :class="itemClass(false)">
-              <UIcon name="i-lucide-menu" class="size-5" />
+              <UIcon name="i-cv-more" class="size-5" />
               <span class="sr-only">More</span>
             </button>
           </UDropdownMenu>
