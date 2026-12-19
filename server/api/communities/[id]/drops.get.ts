@@ -14,8 +14,9 @@ export default defineEventHandler(async (event) => {
   const cur = readCursor<{ t: string, id: string }>(cursor, scope)
   const d = schema.drop
   const blocked = await blockedAuthorIds(viewer?.id)
-  const rows = await useDb().select({ drop: d, talent: schema.talent }).from(d)
+  const rows = await useDb().select({ drop: d, talent: schema.talent, author: schema.user }).from(d)
     .leftJoin(schema.talent, eq(schema.talent.id, sql`${comm.ownerTalentId}::uuid`))
+    .leftJoin(schema.user, eq(schema.user.id, d.authorId))
     .where(and(eq(d.communityId, id), liveFilter(), notAuthoredByBlocked(d.authorId, blocked), type ? eq(d.type, type) : undefined,
       cur ? sql`(${d.publishAt}, ${d.id}) < (${cur.t}::timestamptz, ${cur.id}::uuid)` : undefined))
     .orderBy(desc(d.publishAt), desc(d.id)).limit(limit + 1)

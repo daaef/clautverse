@@ -6,6 +6,8 @@ const body = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   description: z.string().trim().max(2000).nullable().optional(),
   rules: z.string().trim().max(4000).nullable().optional(),
+  // 'manual': every fan post also needs the Star/admin to approve it (after the automatic check).
+  fanPostApproval: z.enum(['auto', 'manual']).optional(),
   imageMediaId: z.string().optional(),
 }).strict()
 

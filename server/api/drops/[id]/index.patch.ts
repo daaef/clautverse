@@ -37,5 +37,5 @@ export default defineEventHandler(async (event) => {
     const [updated] = await tx.update(schema.drop).set(patch).where(eq(schema.drop.id, id)).returning()
     return { ...r, drop: updated! }
   })
-  return dropView(row.drop, row.talent, true)
+  return dropView(row.drop, row.talent, true, false, row.author)
 })

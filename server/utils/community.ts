@@ -35,7 +35,7 @@ export const communityCard = (c: Community, viewer: Membership | null | undefine
 })
 
 export const communityDetail = (c: Community, viewer: Membership | null | undefined, owner: Talent | null | undefined) => ({
-  ...communityCard(c, viewer, owner), description: c.description, rules: c.rules, originalsCap: ORIGINALS_CAP,
+  ...communityCard(c, viewer, owner), description: c.description, rules: c.rules, fanPostApproval: c.fanPostApproval, originalsCap: ORIGINALS_CAP,
 })
 
 /** `communityDetail` with the community's Star loaded (what every endpoint returning a community should use). */

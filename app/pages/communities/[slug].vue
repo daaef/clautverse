@@ -22,7 +22,13 @@ useSeoMeta({
 const TOP_POSTS = 3
 const { join, isMember } = useJoinCommunity()
 const member = computed(() => isMember(c))
-const { data: drops } = await useFetch<Page<DropItem>>(`/api/communities/${c.id}/drops`, { query: { limit: 20 } })
+const { data: drops, refresh } = await useFetch<Page<DropItem>>(`/api/communities/${c.id}/drops`, { query: { limit: 20 } })
+// The author's own posts that are waiting for review: not in the timeline yet, so they are shown here until approved.
+const waiting = ref<DropItem[]>([])
+async function onPosted(post: DropItem) {
+  if (post.status === 'pending_review') waiting.value.unshift(post)
+  else await refresh()
+}
 // Everyone sees the top posts; the rest is for members.
 const posts = computed(() => (member.value ? drops.value?.items : drops.value?.items.slice(0, TOP_POSTS)) ?? [])
 
@@ -83,8 +89,10 @@ function back() {
       <h2 id="top-posts" class="text-sm font-semibold text-highlighted">
         {{ member ? 'Posts' : 'Top Posts' }}
       </h2>
+      <PostComposer v-if="member" :community-id="c.id" @posted="onPosted" />
+      <PostCard v-for="d in waiting" :key="d.id" :drop="d" />
       <PostCard v-for="d in posts" :key="d.id" :drop="d" />
-      <p v-if="!posts.length" class="text-sm text-muted">
+      <p v-if="!posts.length && !waiting.length" class="text-sm text-muted">
         No posts yet.
       </p>
       <CommunityJoinGate v-if="!member" :community="c" />

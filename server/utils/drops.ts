@@ -4,6 +4,7 @@ import { and, eq, inArray, isNull, lte, notInArray, or, sql } from 'drizzle-orm'
 type Drop = typeof schema.drop.$inferSelect
 type Membership = typeof schema.membership.$inferSelect
 type TalentLite = { id: string, name: string, imageUrl: string | null, userId: string | null } | null
+type AuthorRow = typeof schema.user.$inferSelect
 
 export const isLive = (d: Drop, now = new Date()) => (d.status === 'published' || d.status === 'scheduled') && !!d.publishAt && d.publishAt <= now
 export const effectiveStatus = (d: Drop) => (isLive(d) ? 'published' : d.status)
@@ -16,10 +17,16 @@ export function canSeeDrop(d: Drop, isStaff: boolean, m: Membership | null | und
   return d.audience === 'members' || m.originalPosition !== null
 }
 
-/** Locked cards carry talent, type, time and teaser only — never body or media. */
-export const dropView = (d: Drop, talent: TalentLite, canSee: boolean, liked = false) => ({
+/**
+ * Locked cards carry talent, type, time and teaser only — never body or media.
+ * `author` is who wrote it; `byStar` is true for the community's Star (or an admin posting for it), false for a fan.
+ */
+export const dropView = (d: Drop, talent: TalentLite, canSee: boolean, liked = false, author: AuthorRow | null = null) => ({
   id: d.id, communityId: d.communityId, type: d.type, audience: d.audience, status: effectiveStatus(d),
   talent: talent ? { id: talent.id, name: talent.name, imageUrl: talent.imageUrl } : null,
+  author: author ? publicUser(author) : null,
+  byStar: !author || author.id === talent?.userId || userRoles(author).includes(SUPER_ADMIN),
+  reviewReason: d.reviewReason,
   teaser: d.teaser, locked: !canSee, body: canSee ? d.body : null, media: null,
   publishedAt: d.publishAt?.toISOString() ?? null, createdAt: d.createdAt.toISOString(), editedAt: d.editedAt?.toISOString() ?? null,
   reactionCounts: { like: d.likeCount }, replyCount: d.replyCount, viewerReaction: canSee && liked ? 'like' : null,
@@ -40,9 +47,10 @@ export const notAuthoredByBlocked = (authorCol: typeof schema.drop.authorId | ty
   blocked.size ? or(isNull(authorCol), notInArray(authorCol, [...blocked])) : undefined
 
 export async function loadDrop(id: string, viewer: DbUser | null, tx: DbOrTx = useDb(), lock = false) {
-  const q = tx.select({ drop: schema.drop, community: schema.community, talent: schema.talent }).from(schema.drop)
+  const q = tx.select({ drop: schema.drop, community: schema.community, talent: schema.talent, author: schema.user }).from(schema.drop)
     .innerJoin(schema.community, eq(schema.community.id, schema.drop.communityId))
     .leftJoin(schema.talent, eq(schema.talent.id, schema.community.ownerTalentId))
+    .leftJoin(schema.user, eq(schema.user.id, schema.drop.authorId))
     .where(eq(schema.drop.id, id)).limit(1)
   const [r] = lock ? await q.for('update', { of: schema.drop }) : await q
   const admin = isAdmin(viewer)
@@ -60,16 +68,16 @@ export async function loadDrop(id: string, viewer: DbUser | null, tx: DbOrTx = u
 }
 
 /** Shapes a page of drop rows for a viewer (batch-loads memberships and likes). */
-export async function dropListViews(rows: { drop: Drop, talent: TalentLite }[], viewer: DbUser | null) {
+export async function dropListViews(rows: { drop: Drop, talent: TalentLite, author: AuthorRow | null }[], viewer: DbUser | null) {
   const mine = await viewerMemberships(viewer?.id, [...new Set(rows.map(r => r.drop.communityId))])
   const liked = viewer && rows.length
     ? new Set((await useDb().select({ id: schema.dropReaction.dropId }).from(schema.dropReaction)
         .where(and(eq(schema.dropReaction.userId, viewer.id), inArray(schema.dropReaction.dropId, rows.map(r => r.drop.id))))).map(r => r.id))
     : new Set<string>()
   const admin = isAdmin(viewer)
-  return (r: { drop: Drop, talent: TalentLite }) => {
+  return (r: { drop: Drop, talent: TalentLite, author: AuthorRow | null }) => {
     const staff = admin || (!!viewer && r.talent?.userId === viewer.id)
-    return dropView(r.drop, r.talent, canSeeDrop(r.drop, staff, mine.get(r.drop.communityId)), liked.has(r.drop.id))
+    return dropView(r.drop, r.talent, canSeeDrop(r.drop, staff, mine.get(r.drop.communityId)), liked.has(r.drop.id), r.author)
   }
 }
 
@@ -80,6 +88,19 @@ export async function notifyDropPublished(tx: DbOrTx, d: Drop) {
     select m.user_id, 'drop.published', jsonb_build_object('dropId', ${d.id}::text, 'communityId', ${d.communityId}::text)
     from membership m
     where m.community_id = ${d.communityId} and m.status = 'active' and m.alerts_enabled and m.user_id is distinct from ${d.authorId}`)
+}
+
+/** A fan post is waiting: tell the community's Star (they review it; admins see the queue too). */
+export async function notifyStarOfPendingPost(tx: DbOrTx, comm: typeof schema.community.$inferSelect, d: Drop) {
+  if (!comm.ownerTalentId) return
+  const [t] = await tx.select({ userId: schema.talent.userId }).from(schema.talent).where(eq(schema.talent.id, comm.ownerTalentId)).limit(1)
+  if (t?.userId) await tx.insert(schema.notification).values({ userId: t.userId, type: 'post.pending_review', data: { dropId: d.id, communityId: d.communityId } })
+}
+
+/** Records a Star/admin decision on a held fan post and tells the author (never why it was held). */
+export async function decidePendingPost(tx: DbOrTx, reviewer: DbUser, d: Drop, type: 'post.approved' | 'post.rejected', heldFor: Drop['reviewReason']) {
+  await audit(tx, reviewer.id, type === 'post.approved' ? 'post.approved' : 'post.rejected', 'drop', d.id, { reason: heldFor })
+  if (d.authorId) await tx.insert(schema.notification).values({ userId: d.authorId, type, data: { dropId: d.id, communityId: d.communityId } })
 }
 
 export const idempotencyHeader = (event: H3Event) => {

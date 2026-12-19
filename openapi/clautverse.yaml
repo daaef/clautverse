@@ -1723,6 +1723,94 @@ paths:
           description: Success
         default:
           $ref: '#/components/responses/Error'
+  /api/communities/{id}/posts:
+    post:
+      operationId: POST_01
+      summary: POST-01 POST /api/communities/:id/posts
+      description: "A member writes a post. The server checks it: clean posts publish (or wait for approval when the community requires it); flagged posts are held for the Star/admin. Returns 201."
+      tags:
+        - FEED
+      x-route-id: POST-01
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+            format: uuid
+      responses:
+        '201':
+          description: Created
+        default:
+          $ref: '#/components/responses/Error'
+  /api/communities/{id}/posts/review:
+    get:
+      operationId: POST_02
+      summary: POST-02 GET /api/communities/:id/posts/review
+      description: "Review queue of held fan posts, oldest first. Star or admin only."
+      tags:
+        - FEED
+      x-route-id: POST-02
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+            format: uuid
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/drops/{id}/approve:
+    post:
+      operationId: POST_03
+      summary: POST-03 POST /api/drops/:id/approve
+      description: "Approve a held fan post: it is published and the author is told. Star or admin only."
+      tags:
+        - FEED
+      x-route-id: POST-03
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+            format: uuid
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/drops/{id}/reject:
+    post:
+      operationId: POST_04
+      summary: POST-04 POST /api/drops/:id/reject
+      description: "Reject a held fan post: it stays hidden and the author is told. Star or admin only."
+      tags:
+        - FEED
+      x-route-id: POST-04
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+            format: uuid
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
   /api/drops:
     post:
       operationId: DROP_01

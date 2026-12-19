@@ -29,6 +29,7 @@ Updated 2026-12-03. The old 25-file plan set is in git history at commit `6aec31
 | 13 | Analytics | A small event log for the pilot (PRD §13.7). |
 | 14 | Onboarding follows the Figma (owner, 2026-12-19) | **Reverses decisions 2 and 3.** Fan onboarding is Interest, Country, Show, Season, then Fave, with Skip on optional steps, then the Welcome Aboard modal. Shows and seasons come back (the old design is at commit `6aec313`, removed in `a336d66`); country returns to fan onboarding. Which steps are required is still to be confirmed. |
 | 15 | Guests can browse (owner, 2026-12-19) | Explore and community pages are open to guests (view and search). Joining and every other action need an account; the API enforces it, the "Unlock More" modal is only the friendly half. |
+| 16 | Fan posts and review (owner, 2026-12-19) | Fans post in communities they joined (PRD §6.7). The server checks each post with our own word list (no outside service); clean posts publish, flagged posts are held for the Star/admin. A community setting (`fanPostApproval`, default `auto`) can also require approval for every fan post. A community has no admins of its own: its owner Star (or whoever runs their account) and super admins manage it. Images will always be held for review until an image check exists. |
 
 Earlier rulings still stand. Lane codes: `rider`, `fandom_builder`, `builder`, `analyst`, `creator`, `mutual`. Rejoining needs a fresh lane. A duplicate join ignores the lane. Reinstating clears the block but keeps the removal count. Request bodies are capped at 64 KB (`PAYLOAD_TOO_LARGE`).
 
@@ -56,7 +57,8 @@ Earlier rulings still stand. Lane codes: `rider`, `fandom_builder`, `builder`, `
 | 10 | Pilot analytics event log | To do |
 | 11 | Guest Explore and community home (shell, banners, cover/verified on cards, anonymous rate limits) | Done (2026-12-19) |
 | 12 | Onboarding rebuild per decision 14 (country, shows, seasons, skip rules, Welcome Aboard modal) | To do |
-| 13 | Join with a lane picker, post media/uploads, fan posts and Saved (needed by the Figma community page) | To do, needs design answers |
+| 13 | Join with a lane picker, image uploads (storage choice open), Saved, and a Star-side screen to review held posts and switch the setting | To do, needs design answers |
+| 14 | Fan posts: automatic check, review queue, community setting (API, tests, composer) | Done (2026-12-19) |
 
 ## How we work
 

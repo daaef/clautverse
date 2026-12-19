@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   if (replay) {
     setResponseStatus(event, 201)
     const r = await loadDrop(replay, u)
-    return dropView(r.drop, r.talent, true)
+    return dropView(r.drop, r.talent, true, false, r.author)
   }
   await rateLimit(event, 'drop', u.id, 30, 60)
   if (input.type !== 'text') throw apiError('FEATURE_DISABLED', 'Voice and image drops arrive with uploads. Post a text drop for now.')
@@ -44,5 +44,5 @@ export default defineEventHandler(async (event) => {
   })
   const [tal] = comm.ownerTalentId ? await useDb().select().from(schema.talent).where(eq(schema.talent.id, comm.ownerTalentId)).limit(1) : []
   setResponseStatus(event, 201)
-  return dropView(created, tal ?? null, true)
+  return dropView(created, tal ?? null, true, false, u)
 })

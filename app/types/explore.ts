@@ -41,7 +41,11 @@ export interface DropItem {
   locked: boolean
   body: string | null
   teaser: string | null
+  status: string
   talent: { id: string, name: string, imageUrl: string | null } | null
+  /** Who wrote it. `byStar` is true for the community's Star (or an admin), false for a fan. */
+  author: { id: string, username: string | null, displayName: string | null, avatarUrl: string | null } | null
+  byStar: boolean
   publishedAt: string | null
   reactionCounts: { like: number }
   replyCount: number

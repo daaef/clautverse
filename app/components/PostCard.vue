@@ -9,6 +9,8 @@ const notify = useNotify()
 function react() {
   gate.run(() => notify.info('Coming soon', 'Reactions and replies are being built.'), 'toast')
 }
+const authorName = (d: DropItem) => (d.byStar ? d.talent?.name : d.author?.displayName ?? d.author?.username) ?? 'Clautverse fan'
+const authorImage = (d: DropItem) => (d.byStar ? d.talent?.imageUrl : d.author?.avatarUrl) ?? undefined
 // Image posts have no uploaded media yet (the API's `media` is always null): they carry the picture's URL in the body.
 const isImage = (d: DropItem) => d.type === 'image' && !!d.body && /^https?:\/\//.test(d.body)
 </script>
@@ -16,13 +18,15 @@ const isImage = (d: DropItem) => d.type === 'image' && !!d.body && /^https?:\/\/
 <template>
   <article class="rounded-xl bg-elevated p-4 ring ring-default">
     <header class="flex items-center gap-3">
-      <UAvatar :src="drop.talent?.imageUrl ?? undefined" :alt="drop.talent?.name" size="md" />
+      <UAvatar :src="authorImage(drop)" :alt="authorName(drop)" size="md" />
       <div class="min-w-0 flex-1">
-        <p class="truncate text-sm font-semibold text-highlighted">
-          {{ drop.talent?.name ?? 'Clautverse' }}
+        <p class="flex items-center gap-1 text-sm font-semibold text-highlighted">
+          <span class="truncate">{{ authorName(drop) }}</span>
+          <UIcon v-if="drop.byStar" name="i-lucide-badge-check" class="size-4 shrink-0 text-brand-purple" />
+          <span v-if="drop.byStar" class="sr-only">Star</span>
         </p>
         <p class="text-xs text-muted">
-          {{ timeAgo(drop.publishedAt) }}
+          {{ drop.status === 'pending_review' ? 'Waiting for review' : timeAgo(drop.publishedAt) }}
         </p>
       </div>
     </header>
