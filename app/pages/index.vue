@@ -10,7 +10,7 @@ const view = computed(() => homeView(useSession().value))
 <template>
   <div>
     <NuxtLayout v-if="view === 'feed'" name="app">
-      <HomeFeed />
+      <HomeTabs />
     </NuxtLayout>
     <NuxtLayout v-else name="landing">
       <LandingHero />

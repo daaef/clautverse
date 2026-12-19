@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Suggested Communities" (See All): every community, most popular first, with search and a category filter.
 // Open to guests like Discover; joining is gated inside the rows.
-import type { CommunityCardData, Page } from '~/types/explore'
+import type { CommunityCardData } from '~/types/explore'
 import type { OnboardingCategory } from '~/types/onboarding'
 
 definePageMeta({ layout: 'app', rail: false })
@@ -18,34 +18,7 @@ const params = computed(() => ({
   categoryId: categoryId.value ?? undefined,
   limit: PAGE,
 }))
-const { data, status, error, refresh } = useFetch<Page<CommunityCardData>>('/api/communities', { query: params, lazy: true, key: 'suggested-list' })
-
-// More pages are added below the first; a new search or filter starts again from the top.
-const more = ref<CommunityCardData[]>([])
-const cursor = ref<string | null>(null)
-const loadingMore = ref(false)
-watch(data, (page) => {
-  more.value = []
-  cursor.value = page?.nextCursor ?? null
-}, { immediate: true })
-const items = computed(() => [...(data.value?.items ?? []), ...more.value])
-
-const notify = useNotify()
-async function loadMore() {
-  if (!cursor.value || loadingMore.value) return
-  loadingMore.value = true
-  try {
-    const page = await $fetch<Page<CommunityCardData>>('/api/communities', { query: { ...params.value, cursor: cursor.value } })
-    more.value.push(...page.items)
-    cursor.value = page.nextCursor
-  }
-  catch (e) {
-    notify.error('Could not load more', e)
-  }
-  finally {
-    loadingMore.value = false
-  }
-}
+const { items, data, status, error, refresh, cursor, loadMore, loadingMore } = usePagedFetch<CommunityCardData>('/api/communities', params, 'suggested-list')
 
 function back() {
   if (import.meta.client && window.history.length > 1) useRouter().back()

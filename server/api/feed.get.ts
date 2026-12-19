@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
   if (!ids.length) return { items: [], nextCursor: null }
   const d = schema.drop
   const blocked = await blockedAuthorIds(u.id)
-  const rows = await db.select({ drop: d, talent: schema.talent, author: schema.user }).from(d)
+  const rows = await db.select({ drop: d, talent: schema.talent, author: schema.user, community: schema.community }).from(d)
     .innerJoin(schema.community, eq(schema.community.id, d.communityId))
     .leftJoin(schema.talent, eq(schema.talent.id, schema.community.ownerTalentId))
     .leftJoin(schema.user, eq(schema.user.id, d.authorId))
@@ -29,5 +29,7 @@ export default defineEventHandler(async (event) => {
       cur ? sql`(${d.publishAt}, ${d.id}) < (${cur.t}::timestamptz, ${cur.id}::uuid)` : undefined))
     .orderBy(desc(d.publishAt), desc(d.id)).limit(limit + 1)
   const view = await dropListViews(rows, u)
-  return toPage(rows, limit, scope, r => ({ t: r.drop.publishAt!.toISOString(), id: r.drop.id }), view)
+  // Each post says which community it came from (the "Go to community" link on the card).
+  return toPage(rows, limit, scope, r => ({ t: r.drop.publishAt!.toISOString(), id: r.drop.id }),
+    r => ({ ...view(r), community: { id: r.community.id, slug: r.community.slug, name: r.community.name, imageUrl: r.community.imageUrl } }))
 })

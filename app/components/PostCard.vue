@@ -2,6 +2,7 @@
 import type { DropItem } from '~/types/explore'
 
 const props = defineProps<{ drop: DropItem, extras?: boolean, shareUrl?: string }>()
+const linkFor = () => props.shareUrl ?? (props.drop.community ? `/communities/${props.drop.community.slug}` : '')
 const gate = useAccountGate()
 const notify = useNotify()
 
@@ -11,7 +12,7 @@ function react() {
 }
 // Bookmarks are not built yet; sharing copies (or shares) the link to the community.
 async function share() {
-  const url = `${window.location.origin}${props.shareUrl ?? ''}`
+  const url = `${window.location.origin}${linkFor()}`
   try {
     if (typeof navigator.share === 'function') await navigator.share({ url })
     else { await navigator.clipboard.writeText(url); notify.success('Link copied') }
@@ -46,6 +47,10 @@ const isImage = (d: DropItem) => d.type === 'image' && !!d.body && /^https?:\/\/
       <UIcon name="i-lucide-lock" class="size-4 shrink-0" />
       <span>{{ drop.teaser ?? 'Members only' }}</span>
     </div>
+    <p v-else-if="drop.type === 'voice'" class="mt-3 flex items-center gap-2 rounded-lg bg-default/60 p-3 text-sm text-muted">
+      <UIcon name="i-lucide-mic" class="size-4 shrink-0" />
+      <span>{{ drop.teaser ?? 'Voice note' }}</span>
+    </p>
     <AppImage v-else-if="isImage(drop)" :src="drop.body" :alt="drop.teaser ?? ''" class="mt-3 aspect-4/3 w-full rounded-lg" />
     <p v-else class="mt-3 whitespace-pre-line text-sm text-default">
       {{ drop.body }}
@@ -62,7 +67,10 @@ const isImage = (d: DropItem) => d.type === 'image' && !!d.body && /^https?:\/\/
         <span>{{ formatCount(drop.replyCount) }}</span>
         <span class="sr-only">replies</span>
       </button>
-      <span v-if="extras" class="ml-auto flex items-center gap-3">
+      <NuxtLink v-if="drop.community" :to="`/communities/${drop.community.slug}`" class="hover:text-highlighted">
+        Go to community
+      </NuxtLink>
+      <span v-if="extras || drop.community" class="ml-auto flex items-center gap-3">
         <button type="button" class="hover:text-highlighted" aria-label="Bookmark" @click="notify.info('Coming soon', 'Bookmarks are being built.')"><UIcon name="i-cv-saved" class="size-4" /></button>
         <button type="button" class="hover:text-highlighted" aria-label="Share" @click="share"><UIcon name="i-lucide-share" class="size-4" /></button>
       </span>

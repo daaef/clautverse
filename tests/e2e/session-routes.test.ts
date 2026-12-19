@@ -8,7 +8,7 @@ afterAll(() => sql.end())
 
 // What each experience puts in the HTML of `/`.
 const LANDING = 'Find Your People'
-const FEED = 'Your feed will appear here'
+const FEED = 'Your Clautverse feed'
 
 const page = (path: string, cookie?: string) =>
   fetch(path, { redirect: 'manual', headers: cookie ? { cookie } : {} })

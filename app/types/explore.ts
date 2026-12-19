@@ -49,7 +49,9 @@ export interface WatchPartyItem {
   title: string
   status: 'scheduled' | 'live' | 'ended' | 'cancelled'
   startsAt: string
-  community: { id: string, slug: string, name: string, imageUrl: string | null }
+  community: { id: string, slug: string, name: string, imageUrl: string | null, coverUrl?: string | null }
+  link?: string | null
+  rsvpCount?: number
 }
 
 export interface DropItem {
@@ -63,9 +65,14 @@ export interface DropItem {
   /** Who wrote it. `byStar` is true for the community's Star (or an admin), false for a fan. */
   author: { id: string, username: string | null, displayName: string | null, avatarUrl: string | null } | null
   byStar: boolean
+  /** Set on feed posts: where the post came from. */
+  community?: { id: string, slug: string, name: string, imageUrl: string | null }
   publishedAt: string | null
   reactionCounts: { like: number }
   replyCount: number
 }
 
 export interface DiscoverSection { key: string, title: string, items: CommunityCardData[] }
+
+/** A newly arrived Star with a community ("New talents" in Discover). */
+export interface NewTalent { id: string, slug: string, name: string, knownFor: string | null, imageUrl: string | null, communityId: string | null, communitySlug: string | null }
