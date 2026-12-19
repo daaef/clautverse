@@ -120,6 +120,13 @@
       "when": 1797708842947,
       "tag": "0016_petite_reavers",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797710978340,
+      "tag": "0017_complete_eternity",
+      "breakpoints": true
     }
   ]
 }

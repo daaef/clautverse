@@ -73,6 +73,8 @@ export const onboarding = pgTable('onboarding', {
   // The first interest picked ("primary") drives the later steps; categoryIds lists every interest picked.
   categoryId: uuid('category_id').references(() => category.id),
   categoryIds: uuid('category_ids').array().notNull().default([]),
+  // Interests that are not open yet which the fan asked to hear about ("notify me when it opens").
+  notifyCategoryIds: uuid('notify_category_ids').array().notNull().default([]),
   countryId: uuid('country_id').references(() => country.id),
   showIds: uuid('show_ids').array().notNull().default([]),
   seasonIds: uuid('season_ids').array().notNull().default([]),

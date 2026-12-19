@@ -2957,6 +2957,13 @@ paths:
                     type: string
                     format: uuid
                   description: "Several interests (up to 8); the first is the primary. Replaces categoryId when sent."
+                notifyCategoryIds:
+                  type: array
+                  maxItems: 8
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Interests not open yet that the fan wants to hear about."
                 countryId:
                   type: string
                   format: uuid
@@ -3020,6 +3027,13 @@ paths:
                     type: string
                     format: uuid
                   description: "Several interests (up to 8). The first is the primary one: the country, show, season and Star steps follow it."
+                notifyCategoryIds:
+                  type: array
+                  maxItems: 8
+                  items:
+                    type: string
+                    format: uuid
+                  description: "Interests that are not open yet which the fan wants to hear about. Open interests are refused here (already_open)."
                 countryId:
                   type: string
                   format: uuid

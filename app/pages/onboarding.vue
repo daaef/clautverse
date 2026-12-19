@@ -18,6 +18,8 @@ const { data: saved } = await useFetch<OnboardingState>('/api/onboarding') // re
 // Interests: one or more. The first one picked (the primary) is what the country, show, season and Fave steps follow.
 const categoryIds = ref<string[]>(saved.value?.selections.categoryIds ?? [])
 const categoryId = computed(() => categoryIds.value[0] ?? null)
+// Interests that are not open yet which the fan asked to hear about.
+const notifyIds = ref<string[]>(saved.value?.selections.notifyCategoryIds ?? [])
 const countryId = ref<string | null>(saved.value?.selections.countryId ?? null)
 const showId = ref<string | null>(saved.value?.selections.showIds[0] ?? null)
 const seasonId = ref<string | null>(saved.value?.selections.seasonIds[0] ?? null)
@@ -113,6 +115,13 @@ const preview = computed(() => ({
 }))
 
 // ---- Choosing. A new choice clears the ones that depended on the old one.
+function toggleNotify(id: string) {
+  if (notifyIds.value.includes(id)) { notifyIds.value = notifyIds.value.filter(c => c !== id); return }
+  notifyIds.value = [...notifyIds.value, id]
+  const name = categories.value?.items.find(c => c.id === id)?.name
+  notify.info(`We'll tell you when ${name ?? 'it'} opens`)
+}
+
 // Tap to pick, tap again to undo. If the first (primary) interest changes, what hung off it is cleared.
 function toggleCategory(id: string) {
   const before = categoryId.value
@@ -150,6 +159,7 @@ function toggleStar(id: string) {
 
 const body = () => ({
   categoryIds: categoryIds.value,
+  notifyCategoryIds: notifyIds.value,
   countryId: countryId.value,
   showIds: showId.value ? [showId.value] : [],
   seasonIds: seasonId.value ? [seasonId.value] : [],
@@ -207,21 +217,14 @@ const goHome = () => navigateTo('/')
     <Transition name="ob-step" mode="out-in">
       <!-- 1. Interest (required: no Skip) -->
       <OnboardingShell v-if="step === 'interest'" key="interest" :step="1" :steps="STEPS" title="What are you into?" subtitle="Pick your interests to discover people, communities, and experiences you'll love." hint="Sets what you see first. Tap again to undo.">
-        <div class="flex flex-wrap gap-3">
-          <ChoiceChip
-              v-for="(c, i) in categories?.items ?? []"
-              :key="c.id"
-              class="cv-rise"
-              :style="{ '--i': i }"
-              :selected="categoryIds.includes(c.id)"
-              :disabled="!c.active"
-              :title="c.active ? undefined : 'Coming soon'"
-              @click="toggleCategory(c.id)"
-          >
-            <UIcon :name="CATEGORY_ICONS[c.slug] ?? 'i-lucide-star'" class="size-5" />
-            {{ c.name }}
-          </ChoiceChip>
-        </div>
+        <InterestPicker
+            :categories="categories?.items ?? []"
+            :selected="categoryIds"
+            :notify="notifyIds"
+            notifiable
+            @toggle="toggleCategory"
+            @toggle-notify="toggleNotify"
+        />
         <template #footer>
           <UButton label="Next" variant="brand" block class="disabled:opacity-40" :disabled="!categoryIds.length" :loading="busy" @click="go('country')" />
         </template>

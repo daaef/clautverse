@@ -5,6 +5,7 @@ import { z } from 'zod'
 const body = z.object({
   categoryId: z.uuid().nullable().optional(),
   categoryIds: z.array(z.uuid()).max(8).optional(),
+  notifyCategoryIds: z.array(z.uuid()).max(8).optional(),
   countryId: z.uuid().nullable().optional(),
   showIds: z.array(z.uuid()).max(5).optional(),
   seasonIds: z.array(z.uuid()).max(10).optional(),
@@ -19,6 +20,7 @@ export default defineEventHandler(async (event) => {
   const categoryIds = input.categoryIds ?? (input.categoryId !== undefined ? (input.categoryId ? [input.categoryId] : []) : currentIds)
   const merged = await validateSelections({
     categoryIds,
+    notifyCategoryIds: input.notifyCategoryIds ?? current?.notifyCategoryIds,
     countryId: input.countryId !== undefined ? input.countryId : current?.countryId,
     showIds: input.showIds ?? current?.showIds,
     seasonIds: input.seasonIds ?? current?.seasonIds,

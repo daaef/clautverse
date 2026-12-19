@@ -6,6 +6,6 @@ export interface OnboardingSeason { id: string, showId: string, number: number, 
 export interface OnboardingStar { id: string, slug: string, name: string, knownFor: string | null, imageUrl: string | null }
 export interface OnboardingState {
   status: string
-  selections: { categoryId: string | null, categoryIds: string[], countryId: string | null, showIds: string[], seasonIds: string[], talentIds: string[] }
+  selections: { categoryId: string | null, categoryIds: string[], notifyCategoryIds: string[], countryId: string | null, showIds: string[], seasonIds: string[], talentIds: string[] }
   nextStep: string | null
 }

@@ -9,6 +9,7 @@ export function onboardingView(status: string, row?: typeof schema.onboarding.$i
   const selections = {
     categoryId: row?.categoryId ?? null,
     categoryIds: row?.categoryIds?.length ? row.categoryIds : row?.categoryId ? [row.categoryId] : [],
+    notifyCategoryIds: row?.notifyCategoryIds ?? [],
     countryId: row?.countryId ?? null,
     showIds: row?.showIds ?? [],
     seasonIds: row?.seasonIds ?? [],

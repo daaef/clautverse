@@ -93,6 +93,19 @@ describe('Several interests and what Stars unlock', () => {
     expect((await api('/api/onboarding/complete', { method: 'POST', cookie, body: { categoryId: realityTv } })).status).toBe(200)
   })
 
+  it('remembers interests that are not open yet ("notify me"), and refuses open or unknown ones', async () => {
+    const { realityTv, music } = await ids()
+    const { cookie } = await verifiedSession()
+    const done = await api('/api/onboarding/complete', { method: 'POST', cookie, body: { categoryIds: [realityTv], notifyCategoryIds: [music] } })
+    expect(done.status).toBe(200)
+    expect(done.body.selections).toMatchObject({ categoryIds: [realityTv], notifyCategoryIds: [music] })
+    expect((await api('/api/onboarding', { cookie })).body.selections.notifyCategoryIds).toEqual([music])
+    const open = await api('/api/onboarding', { method: 'PUT', cookie, body: { notifyCategoryIds: [realityTv] } })
+    expect(open.body.error.details.fields['notifyCategoryIds[0]']).toBe('already_open')
+    const unknown = await api('/api/onboarding', { method: 'PUT', cookie, body: { notifyCategoryIds: ['00000000-0000-4000-8000-000000000000'] } })
+    expect(unknown.body.error.details.fields['notifyCategoryIds[0]']).toBe('unknown')
+  })
+
   it('shows the communities a set of Stars would unlock', async () => {
     const stars = (await sql`select id from talent where slug in ('ada', 'bisi', 'jabu')`).map(r => r.id as string)
     const res = await api(`/api/communities?talentIds=${stars.join(',')}`)

@@ -15,7 +15,6 @@ function apply() {
   selected.value = draft.value
   open.value = false
 }
-const iconFor = (slug: string) => CATEGORY_ICONS[slug] ?? 'i-lucide-star'
 </script>
 
 <template>
@@ -28,19 +27,7 @@ const iconFor = (slug: string) => CATEGORY_ICONS[slug] ?? 'i-lucide-star'
           </h2>
           <UButton icon="i-lucide-x" color="neutral" variant="ghost" size="sm" aria-label="Close" @click="open = false" />
         </div>
-        <div class="flex flex-wrap gap-3">
-          <ChoiceChip
-              v-for="c in categories"
-              :key="c.id"
-              :selected="draft === c.id"
-              :disabled="!c.active"
-              :title="c.active ? undefined : 'Coming soon'"
-              @click="toggle(c.id)"
-          >
-            <UIcon :name="iconFor(c.slug)" class="size-5" />
-            {{ c.name }}
-          </ChoiceChip>
-        </div>
+        <InterestPicker :categories="categories" :selected="draft ? [draft] : []" @toggle="toggle" />
         <UButton label="Apply Filter" variant="brand" block @click="apply" />
       </div>
     </template>

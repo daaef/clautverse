@@ -4,7 +4,7 @@ export const list = <T>(items: T[]) => ({ items, nextCursor: null as string | nu
 
 const uniq = <T>(xs: T[]) => [...new Set(xs)]
 
-export interface Selections { categoryId?: string | null, categoryIds?: string[], countryId?: string | null, showIds?: string[], seasonIds?: string[], talentIds?: string[] }
+export interface Selections { categoryId?: string | null, categoryIds?: string[], notifyCategoryIds?: string[], countryId?: string | null, showIds?: string[], seasonIds?: string[], talentIds?: string[] }
 
 /** Checks every picked ID exists and is selectable; throws VALIDATION_FAILED with per-field details. */
 export async function validateSelections(sel: Selections) {
@@ -49,6 +49,17 @@ export async function validateSelections(sel: Selections) {
       else if (!showIds.includes(s.showId)) fields[`seasonIds[${i}]`] = 'not_in_selected_shows'
     })
   }
+  // "Notify me" interests are the ones that are not open yet; an open one belongs in categoryIds.
+  const notifyCategoryIds = uniq(sel.notifyCategoryIds ?? [])
+  if (notifyCategoryIds.length) {
+    const rows = await db.select().from(schema.category).where(inArray(schema.category.id, notifyCategoryIds))
+    const byId = new Map(rows.map(r => [r.id, r]))
+    notifyCategoryIds.forEach((id, i) => {
+      const c = byId.get(id)
+      if (!c) fields[`notifyCategoryIds[${i}]`] = 'unknown'
+      else if (c.active) fields[`notifyCategoryIds[${i}]`] = 'already_open'
+    })
+  }
   const talentIds = uniq(sel.talentIds ?? [])
   if (talentIds.length) {
     const rows = await db.select({ id: schema.talent.id, categoryId: schema.talent.categoryId }).from(schema.talent).where(inArray(schema.talent.id, talentIds))
@@ -60,5 +71,5 @@ export async function validateSelections(sel: Selections) {
     })
   }
   if (Object.keys(fields).length) throw apiError('VALIDATION_FAILED', 'Some selections are invalid.', { fields })
-  return { categoryId: primary, categoryIds, countryId: sel.countryId ?? null, showIds, seasonIds, talentIds }
+  return { categoryId: primary, categoryIds, notifyCategoryIds, countryId: sel.countryId ?? null, showIds, seasonIds, talentIds }
 }
