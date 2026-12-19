@@ -16,3 +16,13 @@ export function timeAgo(iso: string | null | undefined, now = Date.now()): strin
 export function formatCount(n: number): string {
   return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 }
+
+/**
+ * What to call someone in a greeting: the first word of their display name (cut at 20 characters), else their
+ * `@username`, else nothing. Never an email address.
+ */
+export function greetingName(me: { displayName?: string | null, username?: string | null } | null | undefined): string {
+  const first = me?.displayName?.trim().split(/\s+/)[0]?.slice(0, 20)
+  if (first) return first
+  return me?.username ? `@${me.username}` : ''
+}

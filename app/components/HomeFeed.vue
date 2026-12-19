@@ -6,7 +6,7 @@ const me = useSession()
 <template>
   <UContainer class="py-10">
     <h1 class="text-2xl font-semibold text-highlighted">
-      Welcome{{ me?.username ? `, @${me.username}` : '' }}
+      Welcome{{ greetingName(me) ? `, ${greetingName(me)}` : '' }}
     </h1>
     <p class="mt-2 text-muted">
       Your feed will appear here.

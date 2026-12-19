@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCount, timeAgo } from '../../shared/utils/format'
+import { formatCount, greetingName, timeAgo } from '../../shared/utils/format'
 
 const now = Date.parse('2026-12-19T12:00:00Z')
 const ago = (ms: number) => new Date(now - ms).toISOString()
@@ -25,5 +25,20 @@ describe('formatCount', () => {
     expect(formatCount(950)).toBe('950')
     expect(formatCount(12_400)).toBe('12.4K')
     expect(formatCount(19_000_000)).toBe('19M')
+  })
+})
+
+describe('greetingName', () => {
+  it('uses the first word of the display name', () => {
+    expect(greetingName({ displayName: 'Yemi Adeyemi', username: 'yemi' })).toBe('Yemi')
+    expect(greetingName({ displayName: '  Ada  ', username: 'ada' })).toBe('Ada')
+  })
+
+  it('falls back to the @username, then to nothing, and never uses more than 20 characters of a name', () => {
+    expect(greetingName({ displayName: null, username: 'yemi' })).toBe('@yemi')
+    expect(greetingName({ displayName: '   ', username: 'yemi' })).toBe('@yemi')
+    expect(greetingName({ displayName: null, username: null })).toBe('')
+    expect(greetingName(null)).toBe('')
+    expect(greetingName({ displayName: 'A'.repeat(40) })).toBe('A'.repeat(20))
   })
 })
