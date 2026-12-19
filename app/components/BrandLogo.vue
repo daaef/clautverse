@@ -10,6 +10,7 @@ const loaderDone = useState('clautverse-loader-done', () => false)
     <img
         src="/brand/clautverse-logo.svg"
         alt="Clautverse"
+        data-hero-target
         :class="imgClass"
         :style="{ viewTransitionName: loaderDone ? 'clautverse-logo' : 'none' }"
     >

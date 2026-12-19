@@ -22,6 +22,14 @@ Before any push, every new or changed component and page is reviewed against the
    extracted or flagged.
 5. **State it in the review.** List each custom element that was replaced or kept, what Nuxt UI component or
    composable applies, and why. If nothing applied, say so.
+6. **Older-device support.** Baseline is the `browserslist` in `package.json` (iOS/Safari 16, Chrome/Android 100,
+   which covers an iPhone 8 on its last iOS). `eslint-plugin-compat` enforces it for JS/Web APIs inside `pnpm check`.
+   CSS is not linted, so for every new CSS feature (view transitions, `:has()`, `aspect-ratio`, container queries,
+   `color-mix`, `@property`, big `filter: blur()`, etc.) check support on caniuse/MDN, and for anything newer than the
+   baseline either use a plain alternative or feature-detect with a working fallback (`@supports`, `typeof x === 'function'`).
+   Prefer CSS animations/transitions over SMIL, and gradients over large blurs. Nuxt UI/Tailwind v4 itself needs Safari 16.4+,
+   so below that only the loader and static content are expected to work. The review states which features were
+   checked and what the fallback is. If a change can't be verified on a real old device, say so.
 
 ## Demo mode (temporary: remove when the client approves)
 

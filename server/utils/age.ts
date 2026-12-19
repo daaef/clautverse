@@ -1,5 +1,3 @@
-export const MINIMUM_AGE = 18
-
 /** Age in whole years on `today` for an ISO date (YYYY-MM-DD). */
 export function ageOn(dateOfBirth: string, today: Date = new Date()): number {
   const [y, m, d] = dateOfBirth.split('-').map(Number) as [number, number, number]
