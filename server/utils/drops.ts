@@ -57,14 +57,16 @@ export async function loadDrop(id: string, viewer: DbUser | null, tx: DbOrTx = u
   if (!r || (r.community.status === 'vetoed' && !admin)) throw apiError('NOT_FOUND', 'Drop not found.')
   const isAuthor = !!viewer && r.drop.authorId === viewer.id
   const isStaff = admin || (!!viewer && r.talent?.userId === viewer.id)
+  // A moderator may see and decide a held fan post (only that; the Star's drafts and Originals stay staff-only).
+  const isModerator = !!viewer && !isStaff && r.drop.status === 'pending_review' && !!r.drop.authorId && await isCommunityModerator(r.community.id, viewer.id, tx)
   const gone = r.drop.status === 'archived' || r.drop.status === 'removed'
-  if ((gone && !admin) || (!isLive(r.drop) && !isStaff && !isAuthor)) throw apiError('NOT_FOUND', 'Drop not found.')
+  if ((gone && !admin) || (!isLive(r.drop) && !isStaff && !isAuthor && !isModerator)) throw apiError('NOT_FOUND', 'Drop not found.')
   // A blocked author's drop is invisible to the blocker (silent omission, same as any invisible drop).
   if (viewer && r.drop.authorId && (await blockedAuthorIds(viewer.id, tx)).has(r.drop.authorId)) throw apiError('NOT_FOUND', 'Drop not found.')
   const membership = viewer
     ? (await tx.select().from(schema.membership).where(and(eq(schema.membership.userId, viewer.id), eq(schema.membership.communityId, r.community.id))).limit(1))[0] ?? null
     : null
-  return { ...r, isAuthor, isStaff, membership, canSee: canSeeDrop(r.drop, isStaff, membership) }
+  return { ...r, isAuthor, isStaff, canReview: isStaff || isModerator, membership, canSee: canSeeDrop(r.drop, isStaff, membership) }
 }
 
 /** Shapes a page of drop rows for a viewer (batch-loads memberships and likes). */
@@ -92,9 +94,12 @@ export async function notifyDropPublished(tx: DbOrTx, d: Drop) {
 
 /** A fan post is waiting: tell the community's Star (they review it; admins see the queue too). */
 export async function notifyStarOfPendingPost(tx: DbOrTx, comm: typeof schema.community.$inferSelect, d: Drop) {
-  if (!comm.ownerTalentId) return
-  const [t] = await tx.select({ userId: schema.talent.userId }).from(schema.talent).where(eq(schema.talent.id, comm.ownerTalentId)).limit(1)
-  if (t?.userId) await tx.insert(schema.notification).values({ userId: t.userId, type: 'post.pending_review', data: { dropId: d.id, communityId: d.communityId } })
+  const reviewers = new Set<string>((await tx.select({ id: schema.communityModerator.userId }).from(schema.communityModerator).where(eq(schema.communityModerator.communityId, comm.id))).map(r => r.id))
+  if (comm.ownerTalentId) {
+    const [t] = await tx.select({ userId: schema.talent.userId }).from(schema.talent).where(eq(schema.talent.id, comm.ownerTalentId)).limit(1)
+    if (t?.userId) reviewers.add(t.userId)
+  }
+  for (const userId of reviewers) await tx.insert(schema.notification).values({ userId, type: 'post.pending_review', data: { dropId: d.id, communityId: d.communityId } })
 }
 
 /** Records a Star/admin decision on a held fan post and tells the author (never why it was held). */

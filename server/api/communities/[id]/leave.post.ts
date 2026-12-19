@@ -15,6 +15,8 @@ export default defineEventHandler(async (event) => {
     if (await isCommunityOwner(comm, u.id, tx)) throw apiError('INVALID_STATE', 'You cannot leave your own community.')
     const [updated] = await tx.update(m).set({ status: 'left', leftAt: new Date(), originalPosition: null, lane: null }).where(eq(m.id, existing.id)).returning()
     await tx.update(c).set({ memberCount: sql`greatest(${c.memberCount} - 1, 0)` }).where(eq(c.id, id))
+    // A moderator who leaves stops being one.
+    await tx.delete(schema.communityModerator).where(and(eq(schema.communityModerator.communityId, id), eq(schema.communityModerator.userId, u.id)))
     return updated!
   })
   return membershipView(row)

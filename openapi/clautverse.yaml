@@ -1567,20 +1567,20 @@ paths:
                 lane:
                   type: string
                   enum:
-                    - rider
+                    - solo_stan
                     - fandom_builder
-                    - builder
-                    - analyst
-                    - creator
-                    - mutual
-                  example: rider
+                    - community_fan
+                    - fact_checker
+                    - shipper
+                  example: solo_stan
+                  description: "The fan lane picked in What kind of fan? (the five lanes of the design). Changing it later from settings is planned."
                 alertsEnabled:
                   type: boolean
                   example: true
               required:
                 - lane
             example:
-              lane: rider
+              lane: solo_stan
               alertsEnabled: true
   /api/communities/{id}/leave:
     post:
@@ -1622,6 +1622,90 @@ paths:
       responses:
         '200':
           description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/communities/{id}/moderators:
+    get:
+      operationId: MOD_01
+      summary: MOD-01 GET /api/communities/:id/moderators
+      description: "The community's moderators. Visible to the Star, admins and the moderators."
+      tags:
+        - MOD
+      x-route-id: MOD-01
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+            format: uuid
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: MOD_02
+      summary: MOD-02 POST /api/communities/:id/moderators
+      description: "The Star or an admin appoints a member as moderator (201; already one: 200). Moderators review held fan posts, create missions and review completions, create watch parties and see the member list; they cannot change settings or appoint others. At most 10 per community. A moderator who leaves or is removed stops being one."
+      tags:
+        - MOD
+      x-route-id: MOD-02
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+            format: uuid
+      responses:
+        '201':
+          description: Appointed
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  example: demo_zara
+                  description: A member of this community (not the Star).
+              required:
+                - userId
+  /api/communities/{id}/moderators/{userId}:
+    delete:
+      operationId: MOD_03
+      summary: MOD-03 DELETE /api/communities/:id/moderators/:userId
+      description: "The Star or an admin removes a moderator; a moderator may remove themselves. 204 either way."
+      tags:
+        - MOD
+      x-route-id: MOD-03
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+            format: uuid
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: demo_zara
+      responses:
+        '204':
+          description: Removed
         default:
           $ref: '#/components/responses/Error'
   /api/communities/{id}/originals:
@@ -2537,6 +2621,11 @@ paths:
                   type: string
                   example: 2026-12-05T19:00:00+01:00
                   format: date-time
+                targetCount:
+                  type: integer
+                  minimum: 1
+                  example: 1000
+                  description: "Optional goal shown as Target: N with a progress bar; responses carry targetCount and completedCount (approved completions). Creators are the Star, an appointed moderator or an admin."
                 completionPolicy:
                   type: object
                   properties:

@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 type Mission = typeof schema.mission.$inferSelect
@@ -31,12 +31,23 @@ export const completionView = (c: Completion) => ({
   createdAt: c.createdAt.toISOString(), reviewedAt: c.reviewedAt?.toISOString() ?? null,
 })
 
-export const missionView = (m: Mission, creator: UserLite | null, viewerCompletion: Completion | null = null) => ({
+export const missionView = (m: Mission, creator: UserLite | null, viewerCompletion: Completion | null = null, completedCount = 0) => ({
   id: m.id, communityId: m.communityId, creator: creator ? publicUser(creator) : null, title: m.title, description: m.description,
   xpReward: m.xpReward, deadline: m.deadline?.toISOString() ?? null, status: missionStatus(m),
+  // Progress for the card: fans whose completion was approved, against the optional target the creator set.
+  targetCount: m.targetCount, completedCount,
   completionPolicy: { review: m.review, proof: m.proof }, createdAt: m.createdAt.toISOString(),
   viewerCompletion: viewerCompletion ? completionView(viewerCompletion) : null,
 })
+
+/** How many fans have an approved completion, per mission (for the "847 fans completed" line). */
+export async function approvedCounts(missionIds: string[]) {
+  if (!missionIds.length) return new Map<string, number>()
+  const mc = schema.missionCompletion
+  const rows = await useDb().select({ id: mc.missionId, n: sql<number>`count(*)::int` }).from(mc)
+    .where(and(inArray(mc.missionId, missionIds), eq(mc.status, 'approved'))).groupBy(mc.missionId)
+  return new Map(rows.map(r => [r.id, r.n]))
+}
 
 export async function viewerCompletions(userId: string | undefined, missionIds: string[]) {
   if (!userId || !missionIds.length) return new Map<string, Completion>()
@@ -54,7 +65,7 @@ export async function loadMission(id: string, viewer: DbUser | null, tx: DbOrTx 
     .where(eq(schema.mission.id, id)).limit(1)
   const admin = isAdmin(viewer)
   if (!r || (r.community.status === 'vetoed' && !admin)) throw apiError('NOT_FOUND', 'Mission not found.')
-  const isStaff = admin || (!!viewer && r.talent?.userId === viewer.id)
+  const isStaff = admin || (!!viewer && r.talent?.userId === viewer.id) || (!!viewer && await isCommunityModerator(r.community.id, viewer.id, tx))
   if (r.mission.status !== 'approved' && r.mission.status !== 'closed' && !isStaff && r.mission.creatorId !== viewer?.id) throw apiError('NOT_FOUND', 'Mission not found.')
   return { ...r, isStaff }
 }
@@ -64,7 +75,7 @@ export async function loadCompletionForReview(tx: DbOrTx, id: string, viewer: Db
   const [c] = await tx.select().from(schema.missionCompletion).where(eq(schema.missionCompletion.id, id)).for('update').limit(1)
   if (!c) throw apiError('NOT_FOUND', 'Completion not found.')
   const r = await loadMission(c.missionId, viewer, tx)
-  if (!r.isStaff) throw apiError('FORBIDDEN', 'Only the community\'s talent can review completions.')
+  if (!r.isStaff) throw apiError('FORBIDDEN', 'Only the community\'s Star or moderators can review completions.')
   return { completion: c, ...r }
 }
 

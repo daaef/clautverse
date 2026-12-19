@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
   const id = readIdParam(event)
   const row = await useDb().transaction(async (tx) => {
     const r = await loadDrop(id, u, tx, true)
-    if (!r.isStaff) throw apiError('FORBIDDEN', 'Only the community\'s talent can review posts.')
+    if (!r.canReview) throw apiError('FORBIDDEN', 'Only the community\'s talent can review posts.')
     if (r.drop.status !== 'pending_review') throw apiError('INVALID_STATE', 'This post is not waiting for review.')
     const now = new Date()
     const [updated] = await tx.update(schema.drop).set({ status: 'published', publishAt: now, reviewedBy: u.id, reviewedAt: now })

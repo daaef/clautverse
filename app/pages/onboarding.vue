@@ -6,7 +6,7 @@ import type {
   OnboardingCategory, OnboardingCountry, OnboardingSeason, OnboardingShow, OnboardingState, OnboardingStar,
 } from '~/types/onboarding'
 
-definePageMeta({ layout: 'onboarding' })
+definePageMeta({ layout: 'focus' })
 useSeoMeta({ title: 'Welcome · Clautverse' })
 
 type Step = 'interest' | 'country' | 'show' | 'season' | 'fave'

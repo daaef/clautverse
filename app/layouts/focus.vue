@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Onboarding is a focused, one-column flow (phone-first, as in the design); on wide screens it stays a centred column.
+// For focused flows (onboarding, joining a community): one column, phone-first as in the design, and still a centred column on wide screens.
 </script>
 
 <template>

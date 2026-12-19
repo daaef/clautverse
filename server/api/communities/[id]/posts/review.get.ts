@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   const id = readIdParam(event)
   const { limit, cursor } = readQuery(event, query)
   const comm = await loadVisibleCommunity(id, u)
-  if (!isAdmin(u) && !(await isCommunityOwner(comm, u.id))) throw apiError('FORBIDDEN', 'Only the community\'s talent can review posts.')
+  if (!(await canModerate(comm, u))) throw apiError('FORBIDDEN', 'Only the community\'s Star or moderators can review posts.')
   const scope = `post-review-${id}`
   const cur = readCursor<{ t: string, id: string }>(cursor, scope)
   const d = schema.drop

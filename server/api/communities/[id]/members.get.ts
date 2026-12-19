@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   const comm = await loadVisibleCommunity(id, u)
   const m = schema.membership
   const db = useDb()
-  if (!isAdmin(u) && !(await isCommunityOwner(comm, u.id))) {
+  if (!(await canModerate(comm, u))) {
     const [mine] = await db.select({ status: m.status }).from(m).where(and(eq(m.userId, u.id), eq(m.communityId, id))).limit(1)
     if (mine?.status !== 'active') throw apiError('FORBIDDEN', 'Join this community to see its members.', { reason: 'not_member' })
   }

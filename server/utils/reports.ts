@@ -69,6 +69,7 @@ export async function removeMember(tx: DbOrTx, actorId: string, userId: string, 
   const removedAt = new Date()
   const blockedUntil = removalCount >= 2 ? null : new Date(removedAt.getTime() + 30 * 86_400_000)
   await tx.update(m).set({ status: 'removed', leftAt: removedAt, removalCount, blockedUntil }).where(eq(m.id, row.id))
+  await tx.delete(schema.communityModerator).where(sql`${schema.communityModerator.communityId} = ${communityId} and ${schema.communityModerator.userId} = ${userId}`)
   if (row.status === 'active') await tx.update(schema.community).set({ memberCount: sql`greatest(${schema.community.memberCount} - 1, 0)` }).where(eq(schema.community.id, communityId))
   await audit(tx, actorId, 'membership.removed', 'membership', row.id, {
     userId, communityId, originalPosition: row.originalPosition, removalCount, blockedUntil: blockedUntil?.toISOString() ?? null,

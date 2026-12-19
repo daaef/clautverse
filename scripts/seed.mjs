@@ -112,11 +112,11 @@ const RULES = 'Be kind. No spoilers without a warning. No self-promotion.'
 
 // Members per community in join order (position = Original number). [username, lane, status]
 const MEMBERS = {
-  ada: [['tunde', 'rider'], ['zara', 'fandom_builder'], ['femi', 'analyst'], ['ngozi', 'creator'], ['kwame', 'mutual'], ['amara', 'builder'],
-    ['sipho', 'rider'], ['lola', 'creator', 'left'], ['dayo', 'rider'], ['spam_bot_99', 'rider', 'removed'], ['bisi_official', 'mutual']],
-  bisi: [['zara', 'creator'], ['lola', 'fandom_builder'], ['efua', 'rider'], ['ngozi', 'analyst'], ['amara', 'mutual'], ['dayo', 'builder']],
-  chidi: [['femi', 'rider'], ['kwame', 'creator'], ['tunde', 'rider'], ['sipho', 'analyst'], ['efua', 'mutual']],
-  jabu: [['dayo', 'rider'], ['ngozi', 'analyst']],
+  ada: [['tunde', 'solo_stan'], ['zara', 'fandom_builder'], ['femi', 'fact_checker'], ['ngozi', 'shipper'], ['kwame', 'community_fan'], ['amara', 'community_fan'],
+    ['sipho', 'solo_stan'], ['lola', 'shipper', 'left'], ['dayo', 'solo_stan'], ['spam_bot_99', 'solo_stan', 'removed'], ['bisi_official', 'community_fan']],
+  bisi: [['zara', 'shipper'], ['lola', 'fandom_builder'], ['efua', 'solo_stan'], ['ngozi', 'fact_checker'], ['amara', 'community_fan'], ['dayo', 'community_fan']],
+  chidi: [['femi', 'solo_stan'], ['kwame', 'shipper'], ['tunde', 'solo_stan'], ['sipho', 'fact_checker'], ['efua', 'community_fan']],
+  jabu: [['dayo', 'solo_stan'], ['ngozi', 'fact_checker']],
 }
 
 // [key, community, author username, type, audience, status, days ago (negative = future), body, teaser]
@@ -271,6 +271,12 @@ await sql.begin(async (tx) => {
           ${status === 'active' ? null : ago(3)}, ${removed ? 1 : 0}, ${removed ? ahead(27) : null}) on conflict do nothing`
     }
     await tx`update community set originals_assigned = greatest(originals_assigned, ${position}) where id = ${id(`community:${key}`)}`
+  }
+
+  // Demo moderators: members the Star trusts. They can review fan posts, run missions and create watch parties.
+  for (const [key, mods] of Object.entries({ ada: ['zara', 'ngozi'], bisi: ['lola'], chidi: ['kwame'] })) {
+    for (const username of mods)
+      await tx`insert into community_moderator (community_id, user_id, added_by) values (${id(`community:${key}`)}, ${uid(username)}, ${uid(`${key}_official`)}) on conflict do nothing`
   }
 
   for (const [key, c, author, type, audience, status, days, body, teaser] of DROPS) {

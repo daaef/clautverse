@@ -131,6 +131,14 @@ export const membership = pgTable('membership', {
   unique('membership_original_position_uq').on(t.communityId, t.originalPosition),
 ])
 
+// People the Star (or an admin) trusts to help run a community. Fans who are members; the Star stays the owner.
+export const communityModerator = pgTable('community_moderator', {
+  communityId: uuid('community_id').notNull().references(() => community.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  addedBy: text('added_by').references(() => user.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.communityId, t.userId] })])
+
 export const talentApplication = pgTable('talent_application', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
@@ -283,6 +291,8 @@ export const mission = pgTable('mission', {
   description: text('description').notNull().default(''),
   xpReward: integer('xp_reward').notNull(),
   deadline: timestamp('deadline', { withTimezone: true }),
+  // How many fans the Star hopes will complete it (the "Target: 1000" on the card). Optional: without one there is no progress bar.
+  targetCount: integer('target_count'),
   status: text('status', { enum: ['pending', 'approved', 'rejected', 'closed'] }).notNull().default('approved'),
   review: text('review', { enum: ['auto', 'owner'] }).notNull(),
   proof: text('proof', { enum: ['none', 'link', 'text'] }).notNull(),

@@ -63,7 +63,7 @@ describe('Explore data for guests', () => {
 
   it('does not let a guest join, and keeps the member-only content locked', async () => {
     const c = (await api('/api/communities/slug/ada-community')).body
-    const join = await api(`/api/communities/${c.id}/join`, { method: 'POST', body: { lane: 'rider' } })
+    const join = await api(`/api/communities/${c.id}/join`, { method: 'POST', body: { lane: 'solo_stan' } })
     expect(join.status).toBe(401)
     const drops = (await api(`/api/communities/${c.id}/drops`)).body.items
     expect(drops.length).toBeGreaterThan(0)
