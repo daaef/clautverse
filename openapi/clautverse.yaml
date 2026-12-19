@@ -1412,6 +1412,41 @@ paths:
         default:
           $ref: '#/components/responses/Error'
       parameters: []
+  /api/banners:
+    get:
+      operationId: EXP_01
+      summary: EXP-01 GET /api/banners
+      description: Hero carousel on Explore. Public (guests too); banners of vetoed communities are hidden.
+      tags:
+        - DIS
+      x-route-id: EXP-01
+      x-status: implemented
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/communities/slug/{slug}:
+    get:
+      operationId: COM_02B
+      summary: COM-02b GET /api/communities/slug/:slug
+      description: Same payload as COM-02, looked up by the public slug. Public.
+      tags:
+        - COM
+      x-route-id: COM-02b
+      x-status: implemented
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ada-community
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
   /api/communities/{id}:
     get:
       operationId: COM_02

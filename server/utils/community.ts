@@ -3,6 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 
 type Community = typeof schema.community.$inferSelect
 type Membership = typeof schema.membership.$inferSelect
+type Talent = typeof schema.talent.$inferSelect
 
 export const ORIGINALS_CAP = 100
 
@@ -22,15 +23,34 @@ export const membershipView = (m: Membership) => ({
   joinedAt: m.joinedAt.toISOString(), leftAt: m.leftAt?.toISOString() ?? null,
 })
 
-export const communityCard = (c: Community, viewer: Membership | null | undefined) => ({
-  id: c.id, slug: c.slug, name: c.name, imageUrl: c.imageUrl, talentId: c.ownerTalentId, status: c.status,
+/**
+ * Card shown in lists. `owner` is the community's Star (see `ownerTalents`): `verified` means a real person
+ * has claimed that Star profile, and `subtitle` is its "known for" line.
+ */
+export const communityCard = (c: Community, viewer: Membership | null | undefined, owner: Talent | null | undefined) => ({
+  id: c.id, slug: c.slug, name: c.name, imageUrl: c.imageUrl, coverUrl: c.coverUrl, talentId: c.ownerTalentId, status: c.status,
+  verified: !!owner?.userId, subtitle: owner?.knownFor ?? null,
   memberCount: c.memberCount, originalsAssigned: c.originalsAssigned, createdAt: c.createdAt.toISOString(),
   viewerMembership: viewer ? membershipView(viewer) : null,
 })
 
-export const communityDetail = (c: Community, viewer: Membership | null | undefined) => ({
-  ...communityCard(c, viewer), description: c.description, rules: c.rules, originalsCap: ORIGINALS_CAP,
+export const communityDetail = (c: Community, viewer: Membership | null | undefined, owner: Talent | null | undefined) => ({
+  ...communityCard(c, viewer, owner), description: c.description, rules: c.rules, originalsCap: ORIGINALS_CAP,
 })
+
+/** `communityDetail` with the community's Star loaded (what every endpoint returning a community should use). */
+export async function communityDetailView(c: Community, viewer: Membership | null | undefined) {
+  const owners = await ownerTalents([c])
+  return communityDetail(c, viewer, c.ownerTalentId ? owners.get(c.ownerTalentId) : null)
+}
+
+/** The Stars that own these communities, by id: load once per page, then pass each one to `communityCard`. */
+export async function ownerTalents(rows: { ownerTalentId: string | null }[]) {
+  const ids = [...new Set(rows.map(r => r.ownerTalentId).filter((id): id is string => !!id))]
+  if (!ids.length) return new Map<string, Talent>()
+  const talents = await useDb().select().from(schema.talent).where(inArray(schema.talent.id, ids))
+  return new Map(talents.map(t => [t.id, t]))
+}
 
 export async function viewerMemberships(userId: string | undefined, communityIds: string[]) {
   if (!userId || !communityIds.length) return new Map<string, Membership>()

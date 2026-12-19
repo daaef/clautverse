@@ -8,6 +8,7 @@ export default defineEventHandler(async (event) => {
   const id = readIdParam(event)
   const { type, limit, cursor } = readQuery(event, query)
   const viewer = await optionalUser(event)
+  if (!viewer) await rateLimit(event, 'public-read', clientIp(event), PUBLIC_READ_LIMIT, 60)
   const comm = await loadVisibleCommunity(id, viewer)
   const scope = `com-drops-${id}-${type ?? 'all'}`
   const cur = readCursor<{ t: string, id: string }>(cursor, scope)

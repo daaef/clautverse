@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
       .where(and(eq(schema.watchParty.communityId, c.id), inArray(schema.watchParty.status, ['scheduled', 'live']))),
   ])
   return {
-    talent: talentView(t), community: communityCard(c, null),
+    talent: talentView(t), community: communityCard(c, null, t),
     stats: { memberCount: c.memberCount, originalsCount: c.originalsAssigned, newMembers7d: nm!.n, pendingMissionApprovals: pend!.n, upcomingWatchParties: wp!.n, upcomingRsvps: wp!.rsvps },
   }
 })

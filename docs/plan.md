@@ -27,6 +27,8 @@ Updated 2026-12-03. The old 25-file plan set is in git history at commit `6aec31
 | 11 | XP Boost and badge skins | Phase 3, not now. |
 | 12 | Watch parties | Keep as built: an external link plus RSVP. |
 | 13 | Analytics | A small event log for the pilot (PRD §13.7). |
+| 14 | Onboarding follows the Figma (owner, 2026-12-19) | **Reverses decisions 2 and 3.** Fan onboarding is Interest, Country, Show, Season, then Fave, with Skip on optional steps, then the Welcome Aboard modal. Shows and seasons come back (the old design is at commit `6aec313`, removed in `a336d66`); country returns to fan onboarding. Which steps are required is still to be confirmed. |
+| 15 | Guests can browse (owner, 2026-12-19) | Explore and community pages are open to guests (view and search). Joining and every other action need an account; the API enforces it, the "Unlock More" modal is only the friendly half. |
 
 Earlier rulings still stand. Lane codes: `rider`, `fandom_builder`, `builder`, `analyst`, `creator`, `mutual`. Rejoining needs a fresh lane. A duplicate join ignores the lane. Reinstating clears the block but keeps the removal count. Request bodies are capped at 64 KB (`PAYLOAD_TOO_LARGE`).
 
@@ -52,6 +54,9 @@ Earlier rulings still stand. Lane codes: `rider`, `fandom_builder`, `builder`, `
 | 8 | XP per fandom, plus tiers | To do, security review |
 | 9 | Second lane at Supporter | To do |
 | 10 | Pilot analytics event log | To do |
+| 11 | Guest Explore and community home (shell, banners, cover/verified on cards, anonymous rate limits) | Done (2026-12-19) |
+| 12 | Onboarding rebuild per decision 14 (country, shows, seasons, skip rules, Welcome Aboard modal) | To do |
+| 13 | Join with a lane picker, post media/uploads, fan posts and Saved (needed by the Figma community page) | To do, needs design answers |
 
 ## How we work
 

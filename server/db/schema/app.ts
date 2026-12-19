@@ -59,12 +59,26 @@ export const community = pgTable('community', {
   description: text('description'),
   rules: text('rules'),
   imageUrl: text('image_url'),
+  // Wide header image for the community page and the large Explore card; the square imageUrl is the avatar.
+  coverUrl: text('cover_url'),
   status: text('status', { enum: ['active', 'vetoed'] }).notNull().default('active'),
   memberCount: integer('member_count').notNull().default(0),
   // Row-locked counter: positions 1..100 are handed out once and never reused (decision 6).
   originalsAssigned: integer('originals_assigned').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, t => [index('community_popular_idx').on(t.memberCount, t.id)])
+
+// Hero carousel on Explore, curated by admins. A banner may point at a community (opens its page).
+export const banner = pgTable('banner', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  subtitle: text('subtitle'),
+  imageUrl: text('image_url').notNull(),
+  communityId: uuid('community_id').references(() => community.id),
+  sortOrder: integer('sort_order').notNull().default(0),
+  active: boolean('active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [index('banner_active_idx').on(t.active, t.sortOrder)])
 
 export const membership = pgTable('membership', {
   id: uuid('id').primaryKey().defaultRandom(),

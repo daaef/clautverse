@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, notInArray } from 'drizzle-orm'
 // popular_communities, new_talents. ≤12 each; "see all" uses COM-01 / CAT-05.
 export default defineEventHandler(async (event) => {
   const viewer = await optionalUser(event)
+  if (!viewer) await rateLimit(event, 'public-read', clientIp(event), PUBLIC_READ_LIMIT, 60)
   const db = useDb()
   const cm = schema.community
   const joined = viewer
@@ -18,12 +19,14 @@ export default defineEventHandler(async (event) => {
     if (o?.talentIds.length) {
       const rows = await db.select().from(cm).where(and(eq(cm.status, 'active'), notJoined, inArray(cm.ownerTalentId, o.talentIds)))
         .orderBy(desc(cm.memberCount), cm.id).limit(12)
-      items = rows.map(c => communityCard(c, null))
+      const owners = await ownerTalents(rows)
+      items = rows.map(c => communityCard(c, null, c.ownerTalentId ? owners.get(c.ownerTalentId) : null))
     }
     sections.push({ key: 'for_you', title: 'For you', items })
   }
   const popular = await db.select().from(cm).where(and(eq(cm.status, 'active'), notJoined)).orderBy(desc(cm.memberCount), cm.id).limit(12)
-  sections.push({ key: 'popular_communities', title: 'Popular communities', items: popular.map(c => communityCard(c, null)) })
+  const popularOwners = await ownerTalents(popular)
+  sections.push({ key: 'popular_communities', title: 'Popular communities', items: popular.map(c => communityCard(c, null, c.ownerTalentId ? popularOwners.get(c.ownerTalentId) : null)) })
   const fresh = await db.select({ t: schema.talent, communityId: cm.id }).from(schema.talent)
     .innerJoin(cm, and(eq(cm.ownerTalentId, schema.talent.id), eq(cm.status, 'active')))
     .orderBy(desc(schema.talent.createdAt), schema.talent.id).limit(12)

@@ -63,6 +63,7 @@ const COMMUNITIES = [
   ['ada', 'ada', "Ada's Kitchen", 'Recipes, voice notes and behind-the-scenes from Ada.', 'active'],
   ['bisi', 'bisi', 'House of Bisi', 'Style drops and challenge watch-alongs.', 'active'],
   ['chidi', 'chidi', 'Chidi Cracks Up', 'Podcast drops, jokes and weekly recap parties.', 'active'],
+  ['kemi', 'kemi', "Kemi's Corner", 'Accra stories, studio sessions and Season 11 updates.', 'active'],
   ['jabu', 'jabu', 'Jabu Unfiltered', 'Vetoed during the demo story: broke the community rules.', 'vetoed'],
 ]
 const RULES = 'Be kind. No spoilers without a warning. No self-promotion.'
@@ -325,6 +326,21 @@ await sql.begin(async (tx) => {
   for (const [key, action, type, target, meta, days] of audits)
     await tx`insert into admin_audit (id, actor_id, action, target_type, target_id, metadata, created_at)
       values (${id(key)}, ${uid('demo_admin')}, ${action}, ${type}, ${target}, ${tx.json(meta)}, ${ago(days)}) on conflict (id) do nothing`
+
+  // Placeholder pictures (picsum.photos, seeded so every run gets the same ones). Replace with real photos later.
+  const pic = (seed, w, h) => `https://picsum.photos/seed/${seed}/${w}/${h}`
+  for (const [key] of COMMUNITIES)
+    await tx`update community set image_url = ${pic(`${key}-avatar`, 240, 240)}, cover_url = ${pic(`${key}-cover`, 900, 560)} where id = ${id(`community:${key}`)}`
+  for (const [slug] of STARS)
+    await tx`update talent set image_url = ${pic(`${slug}-star`, 400, 400)} where slug = ${slug} and image_url is null`
+  // Explore hero carousel: [key, title, subtitle, community, sort]
+  for (const [key, title, subtitle, c, sort] of [
+    ['b-ada', "Ada's Kitchen is open", 'Recipes, voice notes and behind-the-scenes', 'ada', 0],
+    ['b-bisi', 'House of Bisi: finale lookbook', 'Style drops and challenge watch-alongs', 'bisi', 1],
+    ['b-chidi', 'Chidi Cracks Up goes live', 'Weekly podcast recaps and trivia nights', 'chidi', 2],
+  ])
+    await tx`insert into banner (id, title, subtitle, image_url, community_id, sort_order)
+      values (${id(`banner:${key}`)}, ${title}, ${subtitle}, ${pic(`${key}-banner`, 900, 600)}, ${id(`community:${c}`)}, ${sort}) on conflict (id) do nothing`
 
   // Counters are stored on the rows; recompute them for demo communities so they match the data.
   const demoCommunities = COMMUNITIES.map(([k]) => id(`community:${k}`))

@@ -21,6 +21,9 @@ export async function rateLimit(event: H3Event, name: string, subject: string, l
   }
 }
 
+/** Per-minute budget for each anonymous IP on the public read endpoints (browse, search, discover). */
+export const PUBLIC_READ_LIMIT = 240
+
 export function clientIp(event: H3Event) {
   return getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'
 }

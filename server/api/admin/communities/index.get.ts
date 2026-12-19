@@ -14,5 +14,6 @@ export default defineEventHandler(async (event) => {
     status ? eq(c.status, status) : undefined,
     cur ? sql`(${c.createdAt}, ${c.id}) < (${cur.t}::timestamptz, ${cur.id}::uuid)` : undefined,
   )).orderBy(desc(c.createdAt), desc(c.id)).limit(limit + 1)
-  return toPage(rows, limit, scope, r => ({ t: r.createdAt.toISOString(), id: r.id }), r => communityCard(r, null))
+  const owners = await ownerTalents(rows)
+  return toPage(rows, limit, scope, r => ({ t: r.createdAt.toISOString(), id: r.id }), r => communityCard(r, null, r.ownerTalentId ? owners.get(r.ownerTalentId) : null))
 })

@@ -22,5 +22,5 @@ export default defineEventHandler(async (event) => {
     if (!owner) await audit(tx, u.id, 'community.updated', 'community', id, input)
     return row!
   })
-  return communityDetail(c, null)
+  return communityDetailView(c, null)
 })

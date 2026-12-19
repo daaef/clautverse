@@ -17,5 +17,5 @@ export default defineEventHandler(async (event) => {
     await audit(tx, admin.id, 'community.restored', 'community', id, internalNote ? { internalNote } : {})
     return updated!
   })
-  return communityDetail(row, null)
+  return communityDetailView(row, null)
 })
