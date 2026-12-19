@@ -8,7 +8,7 @@ definePageMeta({ layout: 'focus' })
 const route = useRoute()
 const slug = String(route.params.slug)
 const notify = useNotify()
-const { data: community, error } = await useFetch<CommunityDetail>(`/api/communities/slug/${slug}`)
+const { data: community, error } = await useSwrFetch<CommunityDetail>(`/api/communities/slug/${slug}`, {}, { blocking: true })
 if (error.value || !community.value) {
   throw createError({ statusCode: 404, statusMessage: 'Community not found', fatal: true })
 }

@@ -5,7 +5,8 @@ useSeoMeta({ title: 'Manage Profile · Clautverse' })
 
 const session = useSession()
 const notify = useNotify()
-const { data: me, refresh } = await useFetch<{ displayName: string | null, username: string | null, email: string }>('/api/me', { key: 'settings-me' })
+// The account is already in memory (the route guard put it there), so the page opens at once and nothing is awaited.
+const me = computed(() => session.value)
 const displayName = ref(me.value?.displayName ?? '')
 const username = ref(me.value?.username ?? '')
 const saving = ref(false)
@@ -17,9 +18,8 @@ async function save() {
     const body: Record<string, string> = {}
     if (displayName.value.trim() !== (me.value?.displayName ?? '')) body.displayName = displayName.value.trim()
     if (username.value.trim().toLowerCase() !== (me.value?.username ?? '')) body.username = username.value.trim()
-    await $fetch('/api/me', { method: 'PATCH', body })
-    await refresh()
-    if (session.value) session.value = { ...session.value, displayName: me.value?.displayName ?? null, username: me.value?.username ?? null }
+    const saved = await $fetch<{ displayName: string | null, username: string | null }>('/api/me', { method: 'PATCH', body })
+    if (session.value) session.value = { ...session.value, displayName: saved.displayName, username: saved.username }
     notify.success('Profile saved')
   }
   catch (e) {

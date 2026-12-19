@@ -3,7 +3,9 @@
 import type { DiscoverSection } from '~/types/explore'
 
 const session = useSession()
-const { data } = await useFetch<{ sections: DiscoverSection[] }>('/api/discover', { key: 'rail-discover' })
+// Never awaited: this rail sits on Home, and waiting for it would hold the whole page back. It shows the copy we already
+// hold (or one warmed up in the background) straight away and fills in otherwise (useSwrFetch).
+const { data, status } = useSwrFetch<{ sections: DiscoverSection[] }>('/api/discover')
 const suggested = computed(() => {
   const sections = data.value?.sections ?? []
   const forYou = sections.find(s => s.key === 'for_you')?.items ?? []
@@ -25,6 +27,10 @@ const suggested = computed(() => {
         <UButton to="/auth/sign-in" label="Sign in" size="md" color="neutral" variant="outline" block />
       </div>
     </section>
+
+    <div v-if="session && status === 'pending' && !data" class="flex flex-col gap-2" aria-busy="true">
+      <USkeleton v-for="n in 3" :key="n" class="h-[68px] w-full rounded-xl" />
+    </div>
 
     <section v-if="suggested.length" aria-labelledby="rail-suggested">
       <h2 id="rail-suggested" class="mb-3 text-sm font-semibold text-highlighted">

@@ -2,7 +2,7 @@
 // XP Earned in this community: the total, and what each point came from.
 definePageMeta({ layout: 'app', rail: false })
 const slug = String(useRoute().params.slug)
-const { data: community } = await useFetch<{ id: string, name: string }>(`/api/communities/slug/${slug}`)
+const { data: community } = await useSwrFetch<{ id: string, name: string }>(`/api/communities/slug/${slug}`, {}, { blocking: true })
 if (!community.value) throw createError({ statusCode: 404, statusMessage: 'Community not found', fatal: true })
 const { data: me, status } = await useFetch<{ xp: number, xpEntries: { amount: number, title: string, createdAt: string }[] }>(`/api/communities/${community.value.id}/me`, { lazy: true, key: `cxp-${slug}` })
 useSeoMeta({ title: `XP Earned in ${community.value.name} · Clautverse` })

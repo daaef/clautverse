@@ -4,7 +4,7 @@ import { TIERS } from '~~/shared/utils/tiers'
 
 definePageMeta({ layout: 'app', rail: false })
 const slug = String(useRoute().params.slug)
-const { data: community } = await useFetch<{ id: string, name: string }>(`/api/communities/slug/${slug}`)
+const { data: community } = await useSwrFetch<{ id: string, name: string }>(`/api/communities/slug/${slug}`, {}, { blocking: true })
 if (!community.value) throw createError({ statusCode: 404, statusMessage: 'Community not found', fatal: true })
 const { data: me, status, error } = await useFetch<{
   lane: { code: string, name: string } | null
