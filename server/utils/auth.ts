@@ -7,6 +7,8 @@ import type { H3Event } from 'h3'
 
 export const RESERVED_USERNAMES = new Set(['admin', 'administrator', 'clautverse', 'support', 'help', 'api', 'root', 'system', 'moderator', 'me'])
 export const DELETION_GRACE_DAYS = 30
+/** How long a sign-in lasts after the last visit ("Keep me signed in"). */
+export const SESSION_DAYS = 30
 
 function createAuth() {
   const config = useRuntimeConfig()
@@ -16,6 +18,9 @@ function createAuth() {
     secret: config.betterAuthSecret,
     trustedOrigins: vercelOrigins(),
     basePath: '/api/auth',
+    // A signed-in fan stays signed in while they keep visiting: 30 days from the last visit (renewed at most once a day).
+    // "Keep me signed in" unticked is a browser-session cookie and a one-day login instead. Sensitive changes ask again after a day.
+    session: { expiresIn: SESSION_DAYS * 86_400, updateAge: 86_400, freshAge: 86_400 },
     database: drizzleAdapter(db, { provider: 'pg', schema, transaction: true }),
     emailAndPassword: {
       enabled: true,

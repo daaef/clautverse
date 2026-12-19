@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
-import { fetch, setup } from '@nuxt/test-utils/e2e'
+import { fetch, setup, url } from '@nuxt/test-utils/e2e'
 import { sql, testEnv, verifiedSession } from './helpers'
 
 await setup({ rootDir: fileURLToPath(new URL('../..', import.meta.url)), server: true, browser: false, env: testEnv })
@@ -105,5 +105,24 @@ describe('guests', () => {
     const me = await res.json() as { sessionExpiresAt: string }
     expect(res.status).toBe(200)
     expect(new Date(me.sessionExpiresAt).getTime()).toBeGreaterThan(Date.now())
+  })
+
+  it('keeps a fan signed in for 30 days, or until the browser closes when "keep me signed in" is off', async () => {
+    const { user } = await verifiedSession()
+    const signIn = (rememberMe: boolean) => fetch('/api/auth/sign-in/email', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: url('/').replace(/\/$/, '') },
+      body: JSON.stringify({ email: user.email, password: user.password, rememberMe }),
+    })
+    const sessionCookie = (res: Response) => res.headers.getSetCookie().find(c => c.includes('session_token='))!
+    const kept = await signIn(true)
+    expect(kept.status).toBe(200)
+    expect(sessionCookie(kept)).toMatch(/Max-Age=2592000/i) // 30 days
+    const notKept = await signIn(false)
+    expect(notKept.status).toBe(200)
+    expect(sessionCookie(notKept)).not.toMatch(/Max-Age|Expires/i) // gone when the browser closes
+    const [row] = await sql`select min(extract(epoch from s.expires_at - s.created_at)) as shortest, max(extract(epoch from s.expires_at - s.created_at)) as longest from session s join "user" u on u.id = s.user_id where u.email = ${user.email}`
+    expect(Number(row!.shortest)).toBeLessThanOrEqual(86_400 + 60) // not kept: one day on the server too
+    expect(Number(row!.longest)).toBeGreaterThanOrEqual(29 * 86_400) // kept: about 30 days
   })
 })

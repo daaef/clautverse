@@ -9,12 +9,12 @@ useSeoMeta({ title: 'Sign In · Clautverse' })
 const schema = z.object({
   email: z.email('Enter a valid email address'),
   password: z.string('Password is required').min(1, 'Password is required'),
-  rememberMe: z.boolean().default(false),
+  rememberMe: z.boolean().default(true),
 })
 
 type Schema = z.output<typeof schema>
 
-const state = reactive<Partial<Schema>>({ email: '', password: '', rememberMe: false })
+const state = reactive<Partial<Schema>>({ email: '', password: '', rememberMe: true })
 const valid = computed(() => schema.safeParse(state).success)
 const loading = ref(false)
 const notify = useNotify()
@@ -58,7 +58,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       </UFormField>
 
       <div class="flex items-center justify-between">
-        <UCheckbox v-model="state.rememberMe" name="rememberMe" label="Remember me" />
+        <UCheckbox v-model="state.rememberMe" name="rememberMe" label="Keep me signed in" />
         <ULink to="/auth/forgot-password" class="text-sm font-medium text-brand-purple hover:text-brand-gold">
           Forgot Password
         </ULink>
