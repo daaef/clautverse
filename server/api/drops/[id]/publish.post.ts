@@ -21,5 +21,5 @@ export default defineEventHandler(async (event) => {
     return updated!
   })
   const r = await loadDrop(id, u)
-  return dropView(row, r.talent, true)
+  return dropView(row, r.talent, true, false, r.author)
 })

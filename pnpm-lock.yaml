@@ -184,6 +184,9 @@ importers:
       nuxt:
         specifier: ^4.6.3
         version: 4.6.3(16b9defa7b02eaddf27e035fbfb6d4b3)
+      obscenity:
+        specifier: ^0.4.6
+        version: 0.4.6
       postgres:
         specifier: 3.4.9
         version: 3.4.9
@@ -4687,6 +4690,10 @@ packages:
 
   object-identity@0.2.3:
     resolution: {integrity: sha512-2J8Joz2Tf7aaylhqFvIUJHNgpuGR38Hh75Voq9GzTbStBxJUaOtN0K1aOd3cV5qp+ij1pMqRbPrGCGMOyX303w==}
+
+  obscenity@0.4.6:
+    resolution: {integrity: sha512-pHk7kNN7j3L3zGhhGnwxjvXIGsPpLrcZl2r58fqWh/V/rH6b/dafscj2sMmAY+A/9/wPsocLmimgGk2DKeKsFQ==}
+    engines: {node: '>=18.0.0'}
 
   obug@2.2.1:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
@@ -10785,6 +10792,8 @@ snapshots:
   object-deep-merge@2.0.1: {}
 
   object-identity@0.2.3: {}
+
+  obscenity@0.4.6: {}
 
   obug@2.2.1: {}
 

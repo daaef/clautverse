@@ -9,6 +9,7 @@ const query = z.object({
 
 export default defineEventHandler(async (event) => {
   const { categoryId, q } = readQuery(event, query)
+  if (!(await optionalUser(event))) await rateLimit(event, 'public-read', clientIp(event), PUBLIC_READ_LIMIT, 60)
   const t = schema.talent
   const rows = await useDb().select({ id: t.id, slug: t.slug, name: t.name, knownFor: t.knownFor, imageUrl: t.imageUrl, categoryId: t.categoryId })
     .from(t)

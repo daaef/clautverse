@@ -20,9 +20,10 @@ export default defineEventHandler(async (event) => {
   if (!ids.length) return { items: [], nextCursor: null }
   const d = schema.drop
   const blocked = await blockedAuthorIds(u.id)
-  const rows = await db.select({ drop: d, talent: schema.talent }).from(d)
+  const rows = await db.select({ drop: d, talent: schema.talent, author: schema.user }).from(d)
     .innerJoin(schema.community, eq(schema.community.id, d.communityId))
     .leftJoin(schema.talent, eq(schema.talent.id, schema.community.ownerTalentId))
+    .leftJoin(schema.user, eq(schema.user.id, d.authorId))
     .where(and(inArray(d.communityId, ids), eq(schema.community.status, 'active'), liveFilter(), notAuthoredByBlocked(d.authorId, blocked),
       from ? gte(d.publishAt, new Date(from)) : undefined, to ? lte(d.publishAt, new Date(to)) : undefined,
       cur ? sql`(${d.publishAt}, ${d.id}) < (${cur.t}::timestamptz, ${cur.id}::uuid)` : undefined))

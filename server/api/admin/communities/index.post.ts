@@ -33,5 +33,5 @@ export default defineEventHandler(async (event) => {
     return created!
   })
   setResponseStatus(event, 201)
-  return communityDetail(row, null)
+  return communityDetailView(row, null)
 })

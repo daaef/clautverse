@@ -59,12 +59,28 @@ export const community = pgTable('community', {
   description: text('description'),
   rules: text('rules'),
   imageUrl: text('image_url'),
+  // Wide header image for the community page and the large Explore card; the square imageUrl is the avatar.
+  coverUrl: text('cover_url'),
+  // Fan posts: 'auto' publishes them after the automatic check; 'manual' also needs the Star/admin to approve each one.
+  fanPostApproval: text('fan_post_approval', { enum: ['auto', 'manual'] }).notNull().default('auto'),
   status: text('status', { enum: ['active', 'vetoed'] }).notNull().default('active'),
   memberCount: integer('member_count').notNull().default(0),
   // Row-locked counter: positions 1..100 are handed out once and never reused (decision 6).
   originalsAssigned: integer('originals_assigned').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, t => [index('community_popular_idx').on(t.memberCount, t.id)])
+
+// Hero carousel on Explore, curated by admins. A banner may point at a community (opens its page).
+export const banner = pgTable('banner', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  subtitle: text('subtitle'),
+  imageUrl: text('image_url').notNull(),
+  communityId: uuid('community_id').references(() => community.id),
+  sortOrder: integer('sort_order').notNull().default(0),
+  active: boolean('active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [index('banner_active_idx').on(t.active, t.sortOrder)])
 
 export const membership = pgTable('membership', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -151,7 +167,12 @@ export const drop = pgTable('drop', {
   body: text('body'),
   teaser: text('teaser'),
   audience: text('audience', { enum: ['public', 'members', 'originals_only'] }).notNull().default('members'),
-  status: text('status', { enum: ['draft', 'scheduled', 'published', 'archived', 'removed'] }).notNull().default('draft'),
+  // pending_review: a fan post waiting for the Star/admin (the automatic check flagged it, or the community requires approval).
+  status: text('status', { enum: ['draft', 'scheduled', 'published', 'archived', 'removed', 'pending_review', 'rejected'] }).notNull().default('draft'),
+  // Why a fan post is held ('auto_flagged' | 'manual_approval') and who decided; null for Star/admin posts.
+  reviewReason: text('review_reason', { enum: ['auto_flagged', 'manual_approval'] }),
+  reviewedBy: text('reviewed_by').references(() => user.id, { onDelete: 'set null' }),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   publishAt: timestamp('publish_at', { withTimezone: true }),
   likeCount: integer('like_count').notNull().default(0),
   replyCount: integer('reply_count').notNull().default(0),

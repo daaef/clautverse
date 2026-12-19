@@ -127,6 +127,22 @@ export default defineAppConfig({
             slots: {
                 root: 'rounded-lg bg-elevated ring ring-default'
             }
+        },
+
+        // Every modal: blurred, dimmed backdrop and a fade/scale entrance (Nuxt UI's `transition` variant).
+        // Where backdrop-filter is unsupported the backdrop is simply the dark tint (no blur), so it stays readable.
+        modal: {
+            variants: {
+                overlay: {
+                    true: { overlay: 'bg-default/80 backdrop-blur-sm' }
+                },
+                transition: {
+                    true: {
+                        overlay: 'motion-reduce:animate-none',
+                        content: 'motion-reduce:animate-none'
+                    }
+                }
+            }
         }
     }
 })

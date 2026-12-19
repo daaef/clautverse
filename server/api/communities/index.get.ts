@@ -13,6 +13,7 @@ const query = z.object({
 export default defineEventHandler(async (event) => {
   const { q, talentId, categoryId, sort, limit, cursor } = readQuery(event, query)
   const viewer = await optionalUser(event)
+  if (!viewer) await rateLimit(event, 'public-read', clientIp(event), PUBLIC_READ_LIMIT, 60)
   const scope = `com-${sort}`
   const cur = readCursor<{ v: string | number, id: string }>(cursor, scope)
   const c = schema.community
@@ -35,7 +36,8 @@ export default defineEventHandler(async (event) => {
     keyset,
   )).orderBy(...order).limit(limit + 1)
   const mine = await viewerMemberships(viewer?.id, rows.map(r => r.id))
+  const owners = await ownerTalents(rows)
   return toPage(rows, limit, scope,
     r => ({ v: sort === 'popular' ? r.memberCount : sort === 'newest' ? r.createdAt.toISOString() : r.name, id: r.id }),
-    r => communityCard(r, mine.get(r.id)))
+    r => communityCard(r, mine.get(r.id), r.ownerTalentId ? owners.get(r.ownerTalentId) : null))
 })

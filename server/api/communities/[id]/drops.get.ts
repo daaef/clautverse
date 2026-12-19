@@ -8,13 +8,15 @@ export default defineEventHandler(async (event) => {
   const id = readIdParam(event)
   const { type, limit, cursor } = readQuery(event, query)
   const viewer = await optionalUser(event)
+  if (!viewer) await rateLimit(event, 'public-read', clientIp(event), PUBLIC_READ_LIMIT, 60)
   const comm = await loadVisibleCommunity(id, viewer)
   const scope = `com-drops-${id}-${type ?? 'all'}`
   const cur = readCursor<{ t: string, id: string }>(cursor, scope)
   const d = schema.drop
   const blocked = await blockedAuthorIds(viewer?.id)
-  const rows = await useDb().select({ drop: d, talent: schema.talent }).from(d)
+  const rows = await useDb().select({ drop: d, talent: schema.talent, author: schema.user }).from(d)
     .leftJoin(schema.talent, eq(schema.talent.id, sql`${comm.ownerTalentId}::uuid`))
+    .leftJoin(schema.user, eq(schema.user.id, d.authorId))
     .where(and(eq(d.communityId, id), liveFilter(), notAuthoredByBlocked(d.authorId, blocked), type ? eq(d.type, type) : undefined,
       cur ? sql`(${d.publishAt}, ${d.id}) < (${cur.t}::timestamptz, ${cur.id}::uuid)` : undefined))
     .orderBy(desc(d.publishAt), desc(d.id)).limit(limit + 1)

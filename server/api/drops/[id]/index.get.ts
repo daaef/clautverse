@@ -8,5 +8,5 @@ export default defineEventHandler(async (event) => {
   const liked = viewer && r.canSee
     ? !!(await useDb().select().from(schema.dropReaction).where(and(eq(schema.dropReaction.dropId, id), eq(schema.dropReaction.userId, viewer.id))).limit(1))[0]
     : false
-  return dropView(r.drop, r.talent, r.canSee, liked)
+  return dropView(r.drop, r.talent, r.canSee, liked, r.author)
 })

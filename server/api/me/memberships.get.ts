@@ -14,6 +14,7 @@ export default defineEventHandler(async (event) => {
     eq(m.userId, u.id), eq(m.status, status), eq(schema.community.status, 'active'),
     cur ? sql`(${m.joinedAt}, ${m.id}) < (${cur.t}::timestamptz, ${cur.id}::uuid)` : undefined,
   )).orderBy(desc(m.joinedAt), desc(m.id)).limit(limit + 1)
+  const owners = await ownerTalents(rows.map(r => r.c))
   return toPage(rows, limit, scope, r => ({ t: r.m.joinedAt.toISOString(), id: r.m.id }),
-    r => ({ ...membershipView(r.m), community: communityCard(r.c, r.m) }))
+    r => ({ ...membershipView(r.m), community: communityCard(r.c, r.m, r.c.ownerTalentId ? owners.get(r.c.ownerTalentId) : null) }))
 })

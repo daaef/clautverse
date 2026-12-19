@@ -2,6 +2,9 @@ type Notification = typeof schema.notification.$inferSelect
 
 const SUMMARY: Record<string, string> = {
   'drop.published': 'New drop in a community you joined',
+  'post.pending_review': 'A fan post is waiting for your review',
+  'post.approved': 'Your post was approved',
+  'post.rejected': 'Your post was not approved',
   'reply.replied': 'Someone replied to your reply',
   'talent_application.accepted': 'Your talent application was accepted',
   'talent_application.declined': 'Your talent application was declined',
