@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import type { CommunityCardData } from '~/types/explore'
 
-defineProps<{ community: CommunityCardData }>()
+const props = defineProps<{ community: CommunityCardData }>()
+const { warmCommunity } = useWarm()
+// Likely next page: warm it when the pointer or keyboard reaches the row.
+const warmUp = () => warmCommunity(props.community)
 </script>
 
 <template>
   <!-- Stretched link: the whole row opens the community; the Join button sits above it. -->
-  <div class="relative flex items-center gap-3 rounded-xl bg-elevated p-3">
+  <div class="relative flex items-center gap-3 rounded-xl bg-elevated p-3" @pointerenter="warmUp" @focusin="warmUp">
     <UAvatar :src="community.imageUrl ?? undefined" :alt="community.name" size="xl" />
     <div class="min-w-0 flex-1">
       <NuxtLink

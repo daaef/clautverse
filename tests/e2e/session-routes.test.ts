@@ -98,4 +98,12 @@ describe('guests', () => {
     expect((await page('/docs')).status).toBe(200)
     expect((await page('/docs', await sessionAt('ready'))).status).toBe(200)
   })
+
+  it('tells the app when the sign-in ends, so it never trusts a held session past that moment', async () => {
+    const { cookie } = await verifiedSession()
+    const res = await fetch('/api/me', { headers: { cookie } })
+    const me = await res.json() as { sessionExpiresAt: string }
+    expect(res.status).toBe(200)
+    expect(new Date(me.sessionExpiresAt).getTime()).toBeGreaterThan(Date.now())
+  })
 })

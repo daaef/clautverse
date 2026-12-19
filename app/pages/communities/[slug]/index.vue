@@ -8,7 +8,9 @@ definePageMeta({ layout: 'app', rail: false })
 
 const route = useRoute()
 const slug = String(route.params.slug)
-const { data: community, error, refresh: refreshCommunity } = await useFetch<CommunityDetail>(`/api/communities/slug/${slug}`)
+// Awaited on purpose (the page needs it for a 404 and its title), but it comes straight from the cache when the
+// community was warmed by hovering its card, so opening it is instant; it refreshes in the background (useSwrFetch).
+const { data: community, error, refresh: refreshCommunity } = await useSwrFetch<CommunityDetail>(`/api/communities/slug/${slug}`, {}, { blocking: true })
 if (error.value || !community.value) {
   throw createError({ statusCode: 404, statusMessage: 'Community not found', fatal: true })
 }
@@ -27,10 +29,9 @@ const hasOriginal = computed(() => c.value.viewerMembership?.originalPosition !=
 const gate = useAccountGate()
 
 // ---- Community tab: fan posts and a live watch, if one is on.
-const { data: drops, refresh } = await useFetch<Page<DropItem>>(`/api/communities/${community.value.id}/drops`, { query: { by: 'fan', limit: 20 } })
-const { data: parties } = useFetch<Page<WatchPartyItem & { link: string | null, rsvpCount: number }>>('/api/watch-parties', {
-  query: { communityId: community.value.id, status: 'upcoming', limit: 10 }, lazy: true,
-})
+// The posts and the live watch fill in after the page opens (skeleton, or the cached copy straight away).
+const { data: drops, status: dropsStatus, refresh } = useSwrFetch<Page<DropItem>>(`/api/communities/${community.value.id}/drops`, { by: 'fan', limit: 20 })
+const { data: parties } = useSwrFetch<Page<WatchPartyItem & { link: string | null, rsvpCount: number }>>('/api/watch-parties', { communityId: community.value.id, status: 'upcoming', limit: 10 })
 const liveParty = computed(() => parties.value?.items.find(p => p.status === 'live') ?? null)
 // The author's own posts that are waiting for review: not in the timeline yet, so they are shown here until approved.
 const waiting = ref<DropItem[]>([])
@@ -149,7 +150,10 @@ function back() {
         <PostComposer v-if="member && composeOpen" :community-id="c.id" @posted="onPosted" />
         <PostCard v-for="d in waiting" :key="d.id" :drop="d" />
         <PostCard v-for="d in posts" :key="d.id" :drop="d" />
-        <p v-if="!posts.length && !waiting.length" class="text-sm text-muted">
+        <div v-if="dropsStatus === 'pending' && !drops" class="flex flex-col gap-3" aria-busy="true">
+          <USkeleton v-for="n in 2" :key="n" class="h-28 w-full rounded-xl" />
+        </div>
+        <p v-else-if="!posts.length && !waiting.length" class="text-sm text-muted">
           No posts yet.
         </p>
         <CommunityJoinGate v-if="!member" :community="c" />

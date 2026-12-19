@@ -134,6 +134,7 @@ export async function requireUser(event: H3Event, opts: RequireUserOptions = {})
   if (onboarded && (!u.username || !u.dateOfBirth)) throw apiError('PROFILE_INCOMPLETE', 'Complete your profile to continue.')
   if (onboarded && u.onboardingStatus !== 'completed') throw apiError('ONBOARDING_REQUIRED', 'Finish onboarding first.')
   event.context.user = u
+  event.context.sessionExpiresAt = session.session.expiresAt
   return u
 }
 

@@ -49,3 +49,26 @@ export function authRedirect(rawPath: string, me: SessionAccess | null): string 
   if (me.onboardingStatus !== 'completed') return path === ONBOARDING ? null : ONBOARDING
   return isUnder(path, '/auth') || path === ONBOARDING ? '/' : null
 }
+
+/**
+ * May an in-app navigation open on the session we already hold (and confirm it in the background) instead of
+ * waiting for the server? Only for a guest we have already confirmed once, or a fully set-up account; never in the
+ * middle of verification, profile or onboarding, when leaving or entering those steps (they change the session), or past
+ * the session's own expiry. The first load and a hard refresh always wait (the caller passes `inApp: false`).
+ */
+export function canUseHeldSession(input: {
+  inApp: boolean
+  from: string
+  to: string
+  me: (SessionAccess & { sessionExpiresAt?: string | null }) | null
+  guestConfirmed: boolean
+  now: number
+}): boolean {
+  const { inApp, from, to, me, guestConfirmed, now } = input
+  if (!inApp) return false
+  const mid = (p: string) => p.startsWith('/auth') || p === '/onboarding'
+  if (mid(from) || mid(to)) return false
+  if (me === null) return guestConfirmed
+  if (me.sessionExpiresAt && new Date(me.sessionExpiresAt).getTime() <= now) return false
+  return isSetUp(me)
+}

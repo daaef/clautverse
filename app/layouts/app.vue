@@ -50,6 +50,14 @@ const railLabel = 'opacity-0 transition-opacity duration-150 group-hover/rail:op
 
 // Unread notifications (the dot on the bell). Only asked for when signed in, and only in the browser.
 const { data: unreadData } = useFetch<{ count: number }>('/api/notifications/unread-count', { lazy: true, server: false, immediate: !!session.value })
+// Quietly load Discover while the visitor looks at this page, so opening it is instant (useWarm).
+const { warm, warmWhenIdle } = useWarm()
+onMounted(() => warmWhenIdle([
+  () => warm('/api/discover'),
+  () => warm('/api/banners'),
+  () => warm('/api/watch-parties', { status: 'upcoming', limit: 12 }),
+]))
+
 const unread = computed(() => (session.value ? unreadData.value?.count ?? 0 : 0))
 
 const itemClass = (active: boolean) => active

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { CommunityCardData } from '~/types/explore'
 
-defineProps<{ community: CommunityCardData }>()
+const props = defineProps<{ community: CommunityCardData }>()
+const { warmCommunity } = useWarm()
+// Likely next page: warm it when the pointer or keyboard reaches the card.
+const warmUp = () => warmCommunity(props.community)
 </script>
 
 <template>
-  <article class="relative isolate flex aspect-3/4 flex-col overflow-hidden rounded-xl bg-elevated">
+  <article class="relative isolate flex aspect-3/4 flex-col overflow-hidden rounded-xl bg-elevated" @pointerenter="warmUp" @focusin="warmUp">
     <AppImage :src="community.coverUrl ?? community.imageUrl" :alt="community.name" class="absolute inset-0 -z-10 size-full" />
     <div class="absolute inset-0 -z-10 bg-linear-to-t from-default/90 via-transparent to-default/50" aria-hidden="true" />
 
