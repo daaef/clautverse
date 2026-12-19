@@ -1,4 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+const SESSION_PAGE_HEADERS = { 'Cache-Control': 'private, no-store', 'Vary': 'Cookie' }
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   experimental: { viewTransition: true },
@@ -36,6 +38,15 @@ export default defineNuxtConfig({
       // DEMO MODE (temporary): NUXT_PUBLIC_DEMO_MODE=true enables /api/demo/* and shows the Demo badge.
       demoMode: false,
     },
+  },
+  // Pages whose content depends on the session must never be cached or shared (CDN, browser, proxy):
+  // a guest's landing page served to a signed-in user, or a user's feed served to a guest, is the failure to rule out.
+  // Page payloads (_payload.json) inherit these rules. Never prerender or `swr` these routes.
+  routeRules: {
+    '/': { headers: SESSION_PAGE_HEADERS },
+    '/auth/**': { headers: SESSION_PAGE_HEADERS },
+    '/onboarding': { headers: SESSION_PAGE_HEADERS },
+    '/api/me': { headers: SESSION_PAGE_HEADERS },
   },
   nitro: {
     errorHandler: '~~/server/error-handler.ts',

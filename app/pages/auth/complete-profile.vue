@@ -2,17 +2,10 @@
 import * as z from 'zod'
 import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date'
 import type { FormSubmitEvent } from '@nuxt/ui'
-import type { ApiMe } from '~/types/me'
 
 definePageMeta({
   backTo: '/auth/sign-in',
   backLabel: 'Back',
-  // Needs a signed-in session; finished profiles skip this step.
-  middleware: async () => {
-    const me = await useRequestFetch()<ApiMe>('/api/me').catch(() => null)
-    if (!me) return navigateTo('/auth/sign-in')
-    if (me.profileComplete) return navigateTo('/')
-  },
 })
 useSeoMeta({ title: 'Complete Profile · Clautverse' })
 
