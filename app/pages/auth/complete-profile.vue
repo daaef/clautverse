@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import * as z from 'zod'
-import { CalendarDate } from '@internationalized/date'
+import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { ApiMe } from '~/types/me'
 
@@ -16,10 +16,14 @@ definePageMeta({
 })
 useSeoMeta({ title: 'Complete Profile · Clautverse' })
 
+// Latest allowed birth date (exactly 18 today); the calendar opens here and greys out anything later.
+const latestBirthDate = today(getLocalTimeZone()).subtract({ years: MINIMUM_AGE })
+
 const schema = z.object({
   username: z.string('Choose a username').trim().toLowerCase()
     .regex(USERNAME_RE, '3-30 characters: letters, numbers or _'),
-  dateOfBirth: z.custom<CalendarDate>(v => v instanceof CalendarDate, 'Select your date of birth'),
+  dateOfBirth: z.custom<CalendarDate>(v => v instanceof CalendarDate, 'Select your date of birth')
+    .refine(d => d.compare(latestBirthDate) <= 0, `You must be ${MINIMUM_AGE} or older to join.`),
 })
 
 type Schema = z.output<typeof schema>
@@ -28,6 +32,7 @@ const state = shallowReactive<{ username: string, dateOfBirth: CalendarDate | un
 const valid = computed(() => schema.safeParse(state).success)
 const loading = ref(false)
 const form = useTemplateRef('form')
+const inputDate = useTemplateRef('inputDate')
 const notify = useNotify()
 
 const { message: availabilityMessage, icon: usernameIcon, color: usernameColor, iconClass: usernameIconClass, highlight: usernameHighlight, blocking: usernameBlocking } = useUsernameAvailability(toRef(state, 'username'))
@@ -37,6 +42,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   try {
     await $fetch('/api/me', {
       method: 'PATCH',
+      // CalendarDate.toString() is always ISO YYYY-MM-DD, whatever the display locale: what PATCH /api/me expects.
       body: { username: event.data.username, dateOfBirth: event.data.dateOfBirth.toString() },
     })
     notify.success('Profile complete', 'Welcome to Clautverse!')
@@ -74,7 +80,28 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       </UFormField>
 
       <UFormField label="Date of Birth" name="dateOfBirth" help="You must be 18 or older to join.">
-        <UInputDate v-model="state.dateOfBirth" class="w-full" />
+        <UInputDate
+            ref="inputDate"
+            v-model="state.dateOfBirth"
+            :max-value="latestBirthDate"
+            :default-placeholder="latestBirthDate"
+            class="w-full"
+        >
+          <template #trailing>
+            <UPopover :reference="inputDate?.inputsRef[0]?.$el">
+              <UButton color="neutral" variant="link" size="sm" icon="i-lucide-calendar" aria-label="Open calendar" class="px-0" />
+              <template #content>
+                <UCalendar
+                    v-model="state.dateOfBirth"
+                            :max-value="latestBirthDate"
+                    :default-placeholder="latestBirthDate"
+                    view-control
+                    class="p-2"
+                />
+              </template>
+            </UPopover>
+          </template>
+        </UInputDate>
       </UFormField>
 
       <UButton

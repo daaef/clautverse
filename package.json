@@ -20,6 +20,15 @@
     "prepare": "husky",
     "check": "pnpm lint && pnpm typecheck"
   },
+  "browserslist": [
+    "iOS >= 16",
+    "Safari >= 16",
+    "Chrome >= 100",
+    "Android >= 100",
+    "Firefox >= 100",
+    "Edge >= 100",
+    "not dead"
+  ],
   "dependencies": {
     "@internationalized/date": "^3.12.4",
     "@nuxt/image": "^2.2.1",
@@ -42,6 +51,7 @@
     "@types/node": "^24.19.2",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.17.0",
+    "eslint-plugin-compat": "^7.0.2",
     "husky": "^9.1.7",
     "typescript": "5.9.3",
     "vitest": "^4.1.12",
