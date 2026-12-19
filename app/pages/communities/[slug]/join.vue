@@ -36,7 +36,7 @@ async function join() {
     // The community page and the cards read the membership from the API: drop what was cached before joining.
     clearNuxtData(key => key.includes('/api/communities') || key.includes('/api/discover'))
     notify.success(`You joined ${c.name}`)
-    await navigateTo(`/communities/${slug}`)
+    await navigateTo(`/communities/${slug}?joined=1`)
   }
   catch (e) {
     const err = parseApiError(e)

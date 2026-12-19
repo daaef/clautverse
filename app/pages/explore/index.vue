@@ -16,6 +16,9 @@ const { data: discover, status: discoverStatus, error: discoverError, refresh: r
 const { data: banners, status: bannerStatus } = useSwrFetch<Page<Banner>>('/api/banners')
 const { data: parties, status: partyStatus } = useSwrFetch<Page<WatchPartyItem>>('/api/watch-parties', { status: 'upcoming', limit: 12 })
 
+const partyRow = useTemplateRef<HTMLElement>('partyRow')
+useDragScroll(partyRow)
+
 const sections = computed(() => discover.value?.sections ?? [])
 const popular = computed(() => sections.value.find(s => s.key === 'popular_communities')?.items ?? [])
 // Members get their "For you" picks first; everyone else sees the most popular communities.
@@ -93,7 +96,7 @@ const { data: results, status: searchStatus, error: searchError } = useFetch<Pag
         <h2 id="ex-parties" class="mb-3 text-sm font-semibold text-highlighted">
           Watch Parties
         </h2>
-        <div class="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div ref="partyRow" class="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <WatchPartyBubble v-for="p in parties.items" :key="p.id" :party="p" />
         </div>
       </section>

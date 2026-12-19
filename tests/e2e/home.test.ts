@@ -41,4 +41,15 @@ describe('Home data', () => {
   it('asks guests to sign in for "mine"', async () => {
     expect((await api('/api/watch-parties?mine=true')).status).toBe(401)
   })
+
+  it('lists missions only from the communities the fan joined, with their community', async () => {
+    const cookie = await demoCookie('tunde')
+    const mine = await api('/api/missions?mine=true', { cookie })
+    expect(mine.status).toBe(200)
+    const titles = mine.body.items.map((m: any) => m.title)
+    expect(titles).toContain('Cook the jollof') // Ada's community
+    expect(titles).not.toContain('Recreate a look') // Bisi's community
+    expect(mine.body.items[0].community).toMatchObject({ slug: expect.any(String), name: expect.any(String) })
+    expect((await api('/api/missions?mine=true')).status).toBe(401)
+  })
 })

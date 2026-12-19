@@ -47,7 +47,7 @@ export interface Banner {
 export interface WatchPartyItem {
   id: string
   title: string
-  status: 'scheduled' | 'live' | 'ended' | 'cancelled'
+  status: 'scheduled' | 'live' | 'ended' | 'cancelled' | 'pending_review' | 'rejected'
   startsAt: string
   community: { id: string, slug: string, name: string, imageUrl: string | null, coverUrl?: string | null }
   link?: string | null
@@ -65,6 +65,8 @@ export interface DropItem {
   /** Who wrote it. `byStar` is true for the community's Star (or an admin), false for a fan. */
   author: { id: string, username: string | null, displayName: string | null, avatarUrl: string | null } | null
   byStar: boolean
+  viewerReaction?: 'like' | null
+  viewerBookmarked?: boolean
   /** Set on feed posts: where the post came from. */
   community?: { id: string, slug: string, name: string, imageUrl: string | null }
   publishedAt: string | null

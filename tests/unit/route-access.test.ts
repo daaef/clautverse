@@ -17,6 +17,12 @@ describe('authRedirect', () => {
     expect(authRedirect('/onboarding', null)).toBe('/auth/sign-in')
   })
 
+  it('sends a guest who opens an account-only page to sign in', () => {
+    for (const path of ['/missions', '/notifications', '/saved', '/more', '/settings/profile', '/communities/wizkid-fc/me', '/communities/wizkid-fc/xp'])
+      expect(authRedirect(path, null)).toBe('/auth/sign-in')
+    expect(authRedirect('/missions/other', null)).toBeNull()
+  })
+
   it('sends a guest who opens the lane step of a community to sign in', () => {
     expect(authRedirect('/communities/wizkid-fc/join', null)).toBe('/auth/sign-in')
     expect(authRedirect('/communities/wizkid-fc', null)).toBeNull()

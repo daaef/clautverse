@@ -13,6 +13,9 @@ const popular = computed(() => discover.value?.sections.find(s => s.key === 'pop
 // "X is on Clautverse": the newest Star whose community is open.
 const newcomer = computed(() => (discover.value?.sections.find(s => s.key === 'new_talents')?.items as unknown as NewTalent[] | undefined)?.find(t => t.communitySlug) ?? null)
 
+const popularRow = useTemplateRef<HTMLElement>('popularRow')
+useDragScroll(popularRow)
+
 const { data: mine, status: mineStatus } = useFetch<Page<{ community: CommunityCardData }>>('/api/me/memberships', { query: { limit: 50 }, lazy: true, key: 'home-my-communities' })
 </script>
 
@@ -82,7 +85,7 @@ const { data: mine, status: mineStatus } = useFetch<Page<{ community: CommunityC
             See All
           </ULink>
         </div>
-        <div class="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div ref="popularRow" class="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <CommunityCard v-for="c in popular" :key="c.id" :community="c" class="w-56 shrink-0 snap-start" />
         </div>
       </section>

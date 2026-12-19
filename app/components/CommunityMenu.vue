@@ -5,7 +5,7 @@ import type { CommunityDetail } from '~/types/explore'
 
 const props = defineProps<{ community: CommunityDetail }>()
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ changed: [], left: [] }>()
+const emit = defineEmits<{ changed: [], left: [], search: [] }>()
 const notify = useNotify()
 
 const membership = computed(() => props.community.viewerMembership)
@@ -13,7 +13,7 @@ const confirmLeave = ref(false)
 const busy = ref(false)
 watch(open, (value) => { if (!value) confirmLeave.value = false })
 
-const soon = (what: string) => { notify.info('Coming soon', `${what} is being built.`) }
+const go = (to: string) => { open.value = false; void navigateTo(to) }
 
 async function share() {
   const url = `${window.location.origin}/communities/${props.community.slug}`
@@ -73,9 +73,9 @@ const rowClass = 'flex w-full items-center gap-3 px-1 py-3 text-left text-sm tex
             <UButton icon="i-lucide-x" color="neutral" variant="ghost" size="sm" aria-label="Close" @click="open = false" />
           </div>
           <ul class="divide-y divide-default">
-            <li><button type="button" :class="rowClass" @click="soon('Your community profile')"><UIcon name="i-cv-profile" class="size-5" />View my community profile<UIcon name="i-lucide-chevron-right" class="ml-auto size-4 text-muted" /></button></li>
-            <li><button type="button" :class="rowClass" @click="soon('Searching inside a community')"><UIcon name="i-cv-discover" class="size-5" />Search<UIcon name="i-lucide-chevron-right" class="ml-auto size-4 text-muted" /></button></li>
-            <li><button type="button" :class="rowClass" @click="soon('Bookmarks')"><UIcon name="i-cv-saved" class="size-5" />Bookmark<UIcon name="i-lucide-chevron-right" class="ml-auto size-4 text-muted" /></button></li>
+            <li><button type="button" :class="rowClass" @click="go(`/communities/${community.slug}/me`)"><UIcon name="i-cv-profile" class="size-5" />View my community profile<UIcon name="i-lucide-chevron-right" class="ml-auto size-4 text-muted" /></button></li>
+            <li><button type="button" :class="rowClass" @click="emit('search'); open = false"><UIcon name="i-cv-discover" class="size-5" />Search<UIcon name="i-lucide-chevron-right" class="ml-auto size-4 text-muted" /></button></li>
+            <li><button type="button" :class="rowClass" @click="go('/saved')"><UIcon name="i-cv-saved" class="size-5" />Bookmark<UIcon name="i-lucide-chevron-right" class="ml-auto size-4 text-muted" /></button></li>
             <li><button type="button" :class="rowClass" @click="share"><UIcon name="i-lucide-share" class="size-5" />Share<UIcon name="i-lucide-chevron-right" class="ml-auto size-4 text-muted" /></button></li>
             <li :class="`${rowClass} cursor-default hover:text-default`">
               <UIcon name="i-cv-notification" class="size-5" />

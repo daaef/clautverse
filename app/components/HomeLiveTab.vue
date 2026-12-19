@@ -1,10 +1,14 @@
 <script setup lang="ts">
 // Home > Live Watch: watch parties that are on right now in the communities the fan joined. We never host the stream:
 // each card opens the host's own link (a match, a show) in a new tab. The "+" (adding a live watch) is not built yet.
-import type { Page, WatchPartyItem } from '~/types/explore'
+import type { CommunityCardData, Page, WatchPartyItem } from '~/types/explore'
 
 const gate = useAccountGate()
-const notify = useNotify()
+const addOpen = ref(false)
+// The communities the fan can add a live watch to (loaded the first time the pop-up opens).
+const { data: mine, execute: loadMine } = useFetch<Page<{ community: CommunityCardData }>>('/api/me/memberships', { query: { limit: 50 }, immediate: false, watch: false, key: 'home-live-communities' })
+const communities = computed(() => mine.value?.items.map(m => m.community) ?? [])
+watch(addOpen, (value) => { if (value && !mine.value) void loadMine() })
 const { query } = useDebouncedSearch()
 const { data, status, error, refresh } = useFetch<Page<WatchPartyItem>>('/api/watch-parties', {
   query: { mine: true, status: 'upcoming', limit: 30 }, lazy: true, key: 'home-live-watch',
@@ -58,7 +62,8 @@ const shown = computed(() => {
         variant="brand"
         class="fixed right-4 bottom-24 size-12 justify-center rounded-full p-0 lg:right-8 lg:bottom-8 lg:size-12 lg:px-0"
         aria-label="Add a live watch"
-        @click="gate.run(() => notify.info('Coming soon', 'Adding a live watch is being built.'))"
+        @click="gate.run(() => { addOpen = true })"
     />
+    <AddLiveWatchModal v-model:open="addOpen" :communities="communities" @added="refresh()" />
   </div>
 </template>

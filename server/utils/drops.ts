@@ -27,7 +27,7 @@ export function canSeeDrop(d: Drop, isStaff: boolean, m: Membership | null | und
  * Locked cards carry talent, type, time and teaser only — never body or media.
  * `author` is who wrote it; `byStar` is true for the community's Star (or an admin posting for it), false for a fan.
  */
-export const dropView = (d: Drop, talent: TalentLite, canSee: boolean, liked = false, author: AuthorRow | null = null) => ({
+export const dropView = (d: Drop, talent: TalentLite, canSee: boolean, liked = false, author: AuthorRow | null = null, bookmarked = false) => ({
   id: d.id, communityId: d.communityId, type: d.type, audience: d.audience, status: effectiveStatus(d),
   talent: talent ? { id: talent.id, name: talent.name, imageUrl: talent.imageUrl } : null,
   author: author ? publicUser(author) : null,
@@ -35,7 +35,7 @@ export const dropView = (d: Drop, talent: TalentLite, canSee: boolean, liked = f
   reviewReason: d.reviewReason,
   teaser: d.teaser, locked: !canSee, body: canSee ? d.body : null, media: null,
   publishedAt: d.publishAt?.toISOString() ?? null, createdAt: d.createdAt.toISOString(), editedAt: d.editedAt?.toISOString() ?? null,
-  reactionCounts: { like: d.likeCount }, replyCount: d.replyCount, viewerReaction: canSee && liked ? 'like' : null,
+  reactionCounts: { like: d.likeCount }, replyCount: d.replyCount, viewerReaction: canSee && liked ? 'like' : null, viewerBookmarked: canSee && bookmarked,
 })
 
 /** User ids this viewer has blocked (empty for anonymous viewers). */
@@ -82,10 +82,14 @@ export async function dropListViews(rows: { drop: Drop, talent: TalentLite, auth
     ? new Set((await useDb().select({ id: schema.dropReaction.dropId }).from(schema.dropReaction)
         .where(and(eq(schema.dropReaction.userId, viewer.id), inArray(schema.dropReaction.dropId, rows.map(r => r.drop.id))))).map(r => r.id))
     : new Set<string>()
+  const saved = viewer && rows.length
+    ? new Set((await useDb().select({ id: schema.dropBookmark.dropId }).from(schema.dropBookmark)
+        .where(and(eq(schema.dropBookmark.userId, viewer.id), inArray(schema.dropBookmark.dropId, rows.map(r => r.drop.id))))).map(r => r.id))
+    : new Set<string>()
   const admin = isAdmin(viewer)
   return (r: { drop: Drop, talent: TalentLite, author: AuthorRow | null }) => {
     const staff = admin || (!!viewer && r.talent?.userId === viewer.id)
-    return dropView(r.drop, r.talent, canSeeDrop(r.drop, staff, mine.get(r.drop.communityId)), liked.has(r.drop.id), r.author)
+    return dropView(r.drop, r.talent, canSeeDrop(r.drop, staff, mine.get(r.drop.communityId)), liked.has(r.drop.id), r.author, saved.has(r.drop.id))
   }
 }
 

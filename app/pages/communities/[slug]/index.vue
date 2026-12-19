@@ -7,6 +7,7 @@ import type { CommunityDetail, DropItem, MissionItem, Page, WatchPartyItem } fro
 definePageMeta({ layout: 'app', rail: false })
 
 const route = useRoute()
+const router = useRouter()
 const slug = String(route.params.slug)
 // Awaited on purpose (the page needs it for a 404 and its title), but it comes straight from the cache when the
 // community was warmed by hovering its card, so opening it is instant; it refreshes in the background (useSwrFetch).
@@ -68,6 +69,35 @@ watch(tab, (value) => {
 })
 
 const menuOpen = ref(false)
+const searchOpen = ref(false)
+
+// Badges: joining earns Lurker; reaching a new tier after a mission earns the next one. Both show the pop-up.
+const badge = reactive({ open: false, key: 'lurker', joined: false, at: null as string | null })
+interface MeSummary { tier: { index: number, key: string }, badges: { key: string, earnedAt: string | null }[] }
+let tierIndex = -1
+async function loadTier(): Promise<MeSummary | null> {
+  if (!member.value) return null
+  try {
+    return await $fetch<MeSummary>(`/api/communities/${community.value!.id}/me`)
+  }
+  catch {
+    return null
+  }
+}
+async function onMissionDone() {
+  await reloadMissions()
+  const me = await loadTier()
+  if (me && tierIndex >= 0 && me.tier.index > tierIndex) Object.assign(badge, { open: true, key: me.tier.key, joined: false, at: null })
+  if (me) tierIndex = me.tier.index
+}
+onMounted(async () => {
+  const me = await loadTier()
+  if (me) tierIndex = me.tier.index
+  if (route.query.joined === '1' && me) {
+    Object.assign(badge, { open: true, key: 'lurker', joined: true, at: me.badges[0]?.earnedAt ?? null })
+    void router.replace({ query: {} }) // the pop-up shows once, not on every reload
+  }
+})
 async function onChanged() {
   clearNuxtData(key => key.includes('/api/communities') || key.includes('/api/discover'))
   await refreshCommunity()
@@ -199,7 +229,7 @@ function back() {
       <div v-if="missionsStatus === 'pending' && !missions" class="flex flex-col gap-3" aria-busy="true">
         <USkeleton v-for="n in 2" :key="n" class="h-44 w-full rounded-xl" />
       </div>
-      <MissionCard v-for="m in missions?.items ?? []" :key="m.id" :mission="m" @done="reloadMissions()" />
+      <MissionCard v-for="m in missions?.items ?? []" :key="m.id" :mission="m" @done="onMissionDone" />
       <p v-if="missions && !missions.items.length" class="text-sm text-muted">
         No missions right now.
       </p>
@@ -208,6 +238,8 @@ function back() {
       </p>
     </section>
 
-    <CommunityMenu v-if="member" v-model:open="menuOpen" :community="c" @changed="onChanged" @left="onLeft" />
+    <CommunityMenu v-if="member" v-model:open="menuOpen" :community="c" @changed="onChanged" @left="onLeft" @search="searchOpen = true" />
+    <CommunitySearchModal v-if="member" v-model:open="searchOpen" :community-id="c.id" />
+    <BadgeUnlockedModal v-model:open="badge.open" :tier-key="badge.key" :community-slug="c.slug" :joined="badge.joined" :earned-at="badge.at" />
   </div>
 </template>
