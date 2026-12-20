@@ -14,6 +14,12 @@ const nav: NavItem[] = [
   { label: 'Missions', icon: 'i-cv-missions-outline', activeIcon: 'i-cv-missions', to: '/missions' },
   { label: 'Discover', icon: 'i-cv-discover', to: '/explore' },
 ]
+// Which rail item the current page belongs to (the More pages count as More, the profile page as Profile).
+const onNotifications = computed(() => route.path === '/notifications')
+const onProfile = computed(() => route.path === '/settings/profile')
+const MORE_PAGES = ['/more', '/settings', '/privacy', '/terms', '/help', '/feedback', '/apply', '/saved']
+const onMore = computed(() => !onProfile.value && MORE_PAGES.some(p => route.path === p || route.path.startsWith(`${p}/`)))
+
 const iconFor = (item: NavItem) => (isActive(item) && item.activeIcon) || item.icon
 const isActive = (item: NavItem) => item.to === '/'
   ? route.path === '/'
@@ -85,6 +91,7 @@ const itemClass = (active: boolean) => active
             color="neutral"
             variant="ghost"
             class="relative size-10 justify-center rounded-full p-0"
+            :class="onNotifications ? 'bg-accented' : ''"
             aria-label="Notifications"
             @click="gate.run(() => navigateTo('/notifications'))"
         >
@@ -95,6 +102,7 @@ const itemClass = (active: boolean) => active
             color="neutral"
             variant="ghost"
             class="size-10 justify-center rounded-full p-0"
+            :class="onProfile ? 'bg-accented' : ''"
             aria-label="Profile"
             @click="gate.run(() => navigateTo('/settings/profile'))"
         >
@@ -132,21 +140,21 @@ const itemClass = (active: boolean) => active
         </button>
       </template>
 
-      <button type="button" :class="[railItem, itemClass(false)]" @click="gate.run(() => navigateTo('/notifications'))">
+      <button type="button" :class="[railItem, itemClass(onNotifications)]" :aria-current="onNotifications ? 'page' : undefined" @click="gate.run(() => navigateTo('/notifications'))">
         <span class="relative shrink-0">
           <UIcon name="i-cv-notification" class="size-6" />
           <span v-if="unread" class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-brand-purple" aria-hidden="true" />
         </span>
         <span :class="railLabel">Notifications<span v-if="unread" class="sr-only"> ({{ unread }} unread)</span></span>
       </button>
-      <button type="button" :class="[railItem, itemClass(false)]" @click="gate.run(() => navigateTo('/settings/profile'))">
+      <button type="button" :class="[railItem, itemClass(onProfile)]" :aria-current="onProfile ? 'page' : undefined" @click="gate.run(() => navigateTo('/settings/profile'))">
         <UIcon name="i-cv-profile" class="size-6 shrink-0" />
         <span :class="railLabel">Profile</span>
       </button>
 
       <div class="mt-auto">
         <UDropdownMenu :items="moreItems" :content="{ side: 'top', align: 'start' }">
-          <button type="button" :class="[railItem, 'w-full', itemClass(false)]">
+          <button type="button" :class="[railItem, 'w-full', itemClass(onMore)]" :aria-current="onMore ? 'page' : undefined">
             <UIcon name="i-cv-more" class="size-6 shrink-0" />
             <span :class="railLabel">More</span>
           </button>
@@ -193,9 +201,9 @@ const itemClass = (active: boolean) => active
           </button>
         </li>
         <li v-if="session">
-          <NuxtLink to="/more" class="flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium" :class="itemClass(route.path === '/more')">
+          <NuxtLink to="/more" class="flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium" :class="itemClass(onMore)">
             <UIcon name="i-cv-more" class="size-5" />
-            <span :class="route.path === '/more' ? '' : 'sr-only'">More</span>
+            <span :class="onMore ? '' : 'sr-only'">More</span>
           </NuxtLink>
         </li>
         <li v-else>
