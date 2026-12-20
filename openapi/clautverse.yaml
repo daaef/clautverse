@@ -1538,12 +1538,38 @@ paths:
   /api/communities/{id}/drops:
     get:
       operationId: FEED_02
-      summary: FEED-02 GET /api/communities/:id/drops
+      summary: FEED-02 GET /api/communities/:id/drops?by=&audience=&q=
+      description: "by=fan|star splits fan posts from the Star's own; audience filters (originals_only for the Originals tab); q searches post text, and only posts the viewer may read can match."
       tags:
         - FEED
       x-route-id: FEED-02
       x-status: implemented
       parameters:
+        - name: by
+          in: query
+          required: false
+          description: "fan or star"
+          schema:
+            type: string
+            enum:
+              - fan
+              - star
+        - name: audience
+          in: query
+          required: false
+          description: "public, members or originals_only"
+          schema:
+            type: string
+            enum:
+              - public
+              - members
+              - originals_only
+        - name: q
+          in: query
+          required: false
+          description: "Search text, 2 to 60 characters"
+          schema:
+            type: string
         - name: id
           in: path
           required: true
@@ -2548,12 +2574,19 @@ paths:
   /api/missions:
     get:
       operationId: MIS_01
-      summary: MIS-01 GET /api/missions?communityId=&status=&limit=&cursor=
+      summary: MIS-01 GET /api/missions?communityId=&mine=&status=&limit=&cursor=
+      description: "mine=true limits the list to communities I joined (signed in). Items carry targetCount, completedCount and their community."
       tags:
         - MIS
       x-route-id: MIS-01
       x-status: implemented
       parameters:
+        - name: mine
+          in: query
+          required: false
+          description: "Only communities I joined"
+          schema:
+            type: boolean
         - name: communityId
           in: query
           required: false
@@ -3065,6 +3098,222 @@ paths:
               description: "Needs categoryId or categoryIds."
             example:
               categoryId: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+  /api/communities/{id}/live-watches:
+    post:
+      operationId: LW_01
+      summary: LW-01 POST /api/communities/:id/live-watches
+      description: "Add a live watch: an external https link to a match or a show (we never host the stream). The Star, moderators and admins publish at once; a member is held for review (status pending_review). Without startsAt it starts now. 3 a day per person, at most 2 waiting per community."
+      tags:
+        - LW
+      x-route-id: LW-01
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+      responses:
+        '201':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: Match day
+                link:
+                  type: string
+                  example: https://example.com/watch
+                startsAt:
+                  type: string
+                  format: date-time
+                  description: "Optional; omit to start now."
+                timeZone:
+                  type: string
+                  example: Africa/Lagos
+              required:
+                - title
+                - link
+  /api/communities/{id}/live-watches/review:
+    get:
+      operationId: LW_02
+      summary: LW-02 GET /api/communities/:id/live-watches/review
+      description: "Live watches waiting for approval, oldest first. Star, moderators and admins."
+      tags:
+        - LW
+      x-route-id: LW-02
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/watch-parties/{id}/approve:
+    post:
+      operationId: LW_03
+      summary: LW-03 POST /api/watch-parties/:id/approve
+      description: "Approve a live watch that is waiting for review: it goes live (or is scheduled) and the members are told. Star, moderators and admins."
+      tags:
+        - LW
+      x-route-id: LW-03
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/watch-parties/{id}/reject:
+    post:
+      operationId: LW_04
+      summary: LW-04 POST /api/watch-parties/:id/reject
+      description: "Reject a live watch that is waiting for review; the author is told, without a reason."
+      tags:
+        - LW
+      x-route-id: LW-04
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/drops/{id}/bookmark:
+    put:
+      operationId: BKM_01
+      summary: BKM-01 PUT /api/drops/:id/bookmark
+      description: "Save a post to my bookmarks (only a post I may read). Saving twice is fine. DELETE removes it (BKM-02)."
+      tags:
+        - BKM
+      x-route-id: BKM-01
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/me/bookmarks:
+    get:
+      operationId: BKM_03
+      summary: BKM-03 GET /api/me/bookmarks
+      description: "My saved posts, most recently saved first, each with its community."
+      tags:
+        - BKM
+      x-route-id: BKM-03
+      x-status: implemented
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/communities/{id}/me:
+    get:
+      operationId: CPR_01
+      summary: CPR-01 GET /api/communities/:id/me
+      description: "My place in a community: lane, XP earned here, tier (Lurker to Superfan), activity counts, badges and the latest XP entries. Members only."
+      tags:
+        - CPR
+      x-route-id: CPR-01
+      x-status: implemented
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+  /api/feedback:
+    post:
+      operationId: FBK_01
+      summary: FBK-01 POST /api/feedback
+      description: "Send feedback (kind idea, problem or other; message 5 to 1000 characters). Signed in; 5 an hour."
+      tags:
+        - FBK
+      x-route-id: FBK-01
+      x-status: implemented
+      responses:
+        '201':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - idea
+                    - problem
+                    - other
+                message:
+                  type: string
+                  example: Please add dark mode.
+              required:
+                - kind
+                - message
+  /api/admin/feedback:
+    get:
+      operationId: FBK_02
+      summary: FBK-02 GET /api/admin/feedback
+      description: "Feedback sent from the app, newest first. Super admins only."
+      tags:
+        - FBK
+      x-route-id: FBK-02
+      x-status: implemented
+      responses:
+        '200':
+          description: Success
+        default:
+          $ref: '#/components/responses/Error'
   /api/plans:
     get:
       operationId: PLN_01
@@ -3634,12 +3883,19 @@ paths:
   /api/watch-parties:
     get:
       operationId: WP_01
-      summary: WP-01 GET /api/watch-parties?status=upcoming|past&communityId=&limit=&cursor=
+      summary: WP-01 GET /api/watch-parties?status=upcoming|past&communityId=&mine=&limit=&cursor=
+      description: "mine=true limits the list to communities I joined (signed in). Live watches waiting for review are never listed."
       tags:
         - WP
       x-route-id: WP-01
       x-status: implemented
       parameters:
+        - name: mine
+          in: query
+          required: false
+          description: "Only communities I joined"
+          schema:
+            type: boolean
         - name: status
           in: query
           required: false

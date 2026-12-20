@@ -8,7 +8,7 @@ definePageMeta({ layout: 'focus' })
 const route = useRoute()
 const slug = String(route.params.slug)
 const notify = useNotify()
-const { data: community, error } = await useFetch<CommunityDetail>(`/api/communities/slug/${slug}`)
+const { data: community, error } = await useSwrFetch<CommunityDetail>(`/api/communities/slug/${slug}`, {}, { blocking: true })
 if (error.value || !community.value) {
   throw createError({ statusCode: 404, statusMessage: 'Community not found', fatal: true })
 }
@@ -36,7 +36,7 @@ async function join() {
     // The community page and the cards read the membership from the API: drop what was cached before joining.
     clearNuxtData(key => key.includes('/api/communities') || key.includes('/api/discover'))
     notify.success(`You joined ${c.name}`)
-    await navigateTo(`/communities/${slug}`)
+    await navigateTo(`/communities/${slug}?joined=1`)
   }
   catch (e) {
     const err = parseApiError(e)

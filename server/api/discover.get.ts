@@ -27,9 +27,9 @@ export default defineEventHandler(async (event) => {
   const popular = await db.select().from(cm).where(and(eq(cm.status, 'active'), notJoined)).orderBy(desc(cm.memberCount), cm.id).limit(12)
   const popularOwners = await ownerTalents(popular)
   sections.push({ key: 'popular_communities', title: 'Popular communities', items: popular.map(c => communityCard(c, null, c.ownerTalentId ? popularOwners.get(c.ownerTalentId) : null)) })
-  const fresh = await db.select({ t: schema.talent, communityId: cm.id }).from(schema.talent)
+  const fresh = await db.select({ t: schema.talent, communityId: cm.id, communitySlug: cm.slug }).from(schema.talent)
     .innerJoin(cm, and(eq(cm.ownerTalentId, schema.talent.id), eq(cm.status, 'active')))
     .orderBy(desc(schema.talent.createdAt), schema.talent.id).limit(12)
-  sections.push({ key: 'new_talents', title: 'New talents', items: fresh.map(r => talentCard(r.t, r.communityId)) })
+  sections.push({ key: 'new_talents', title: 'New talents', items: fresh.map(r => talentCard(r.t, r.communityId, r.communitySlug)) })
   return { sections }
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authRedirect, homeView, isSetUp } from '../../shared/utils/route-access'
+import { authRedirect, canUseHeldSession, homeView, isSetUp } from '../../shared/utils/route-access'
 
 const unverified = { emailVerified: false, profileComplete: false, onboardingStatus: 'not_started' as const }
 const noProfile = { emailVerified: true, profileComplete: false, onboardingStatus: 'not_started' as const }
@@ -15,6 +15,12 @@ describe('authRedirect', () => {
   it('sends signed-out visitors away from the steps that need a session', () => {
     expect(authRedirect('/auth/complete-profile', null)).toBe('/auth/sign-in')
     expect(authRedirect('/onboarding', null)).toBe('/auth/sign-in')
+  })
+
+  it('sends a guest who opens an account-only page to sign in', () => {
+    for (const path of ['/missions', '/notifications', '/saved', '/more', '/settings/profile', '/communities/wizkid-fc/me', '/communities/wizkid-fc/xp'])
+      expect(authRedirect(path, null)).toBe('/auth/sign-in')
+    expect(authRedirect('/missions/other', null)).toBeNull()
   })
 
   it('sends a guest who opens the lane step of a community to sign in', () => {
@@ -83,5 +89,36 @@ describe('homeView', () => {
       // anyone the guard lets stay on / without being ready is a guest
       if (authRedirect('/', me) === null && me) expect(homeView(me)).toBe('feed')
     }
+  })
+})
+
+describe('canUseHeldSession', () => {
+  const base = { inApp: true, from: '/', to: '/explore', me: ready, guestConfirmed: true, now: Date.parse('2026-12-19T12:00:00Z') }
+
+  it('opens in-app navigation on a fully set-up session, or a guest we have confirmed', () => {
+    expect(canUseHeldSession(base)).toBe(true)
+    expect(canUseHeldSession({ ...base, me: null })).toBe(true)
+  })
+
+  it('always waits for the server on the first load or a hard refresh, and for a guest we never confirmed', () => {
+    expect(canUseHeldSession({ ...base, inApp: false })).toBe(false)
+    expect(canUseHeldSession({ ...base, me: null, guestConfirmed: false })).toBe(false)
+  })
+
+  it('never trusts a half-set-up account', () => {
+    for (const me of [unverified, noProfile, noOnboarding]) expect(canUseHeldSession({ ...base, me })).toBe(false)
+  })
+
+  it('waits when leaving or entering the steps that change the session', () => {
+    expect(canUseHeldSession({ ...base, from: '/auth/sign-in', to: '/' })).toBe(false)
+    expect(canUseHeldSession({ ...base, from: '/onboarding', to: '/' })).toBe(false)
+    expect(canUseHeldSession({ ...base, me: null, from: '/', to: '/auth/sign-in' })).toBe(false)
+    expect(canUseHeldSession({ ...base, me: null, from: '/', to: '/onboarding' })).toBe(false)
+  })
+
+  it('stops trusting a session at its own expiry', () => {
+    expect(canUseHeldSession({ ...base, me: { ...ready, sessionExpiresAt: '2026-12-19T12:00:01Z' } })).toBe(true)
+    expect(canUseHeldSession({ ...base, me: { ...ready, sessionExpiresAt: '2026-12-19T12:00:00Z' } })).toBe(false)
+    expect(canUseHeldSession({ ...base, me: { ...ready, sessionExpiresAt: '2026-12-18T00:00:00Z' } })).toBe(false)
   })
 })

@@ -10,12 +10,29 @@ export interface CommunityCardData {
   verified: boolean
   subtitle: string | null
   memberCount: number
-  viewerMembership: { status: 'active' | 'left' | 'removed' } | null
+  viewerMembership: { id: string, status: 'active' | 'left' | 'removed', alertsEnabled: boolean, lane: string | null, originalPosition: number | null } | null
 }
 
 export interface CommunityDetail extends CommunityCardData {
   description: string | null
   rules: string | null
+  /** How many Originals-only posts are live (the number on the Originals tab). */
+  originalsPosts: number
+}
+
+export interface MissionItem {
+  id: string
+  communityId: string
+  creator: { id: string, username: string | null, displayName: string | null, avatarUrl: string | null } | null
+  title: string
+  description: string
+  xpReward: number
+  deadline: string | null
+  status: 'pending' | 'approved' | 'rejected' | 'closed' | 'expired'
+  completionPolicy: { review: 'auto' | 'owner', proof: 'none' | 'link' | 'text' }
+  targetCount: number | null
+  completedCount: number
+  viewerCompletion: { status: 'submitted' | 'approved' | 'rejected' } | null
 }
 
 export interface Banner {
@@ -30,9 +47,11 @@ export interface Banner {
 export interface WatchPartyItem {
   id: string
   title: string
-  status: 'scheduled' | 'live' | 'ended' | 'cancelled'
+  status: 'scheduled' | 'live' | 'ended' | 'cancelled' | 'pending_review' | 'rejected'
   startsAt: string
-  community: { id: string, slug: string, name: string, imageUrl: string | null }
+  community: { id: string, slug: string, name: string, imageUrl: string | null, coverUrl?: string | null }
+  link?: string | null
+  rsvpCount?: number
 }
 
 export interface DropItem {
@@ -46,9 +65,16 @@ export interface DropItem {
   /** Who wrote it. `byStar` is true for the community's Star (or an admin), false for a fan. */
   author: { id: string, username: string | null, displayName: string | null, avatarUrl: string | null } | null
   byStar: boolean
+  viewerReaction?: 'like' | null
+  viewerBookmarked?: boolean
+  /** Set on feed posts: where the post came from. */
+  community?: { id: string, slug: string, name: string, imageUrl: string | null }
   publishedAt: string | null
   reactionCounts: { like: number }
   replyCount: number
 }
 
 export interface DiscoverSection { key: string, title: string, items: CommunityCardData[] }
+
+/** A newly arrived Star with a community ("New talents" in Discover). */
+export interface NewTalent { id: string, slug: string, name: string, knownFor: string | null, imageUrl: string | null, communityId: string | null, communitySlug: string | null }

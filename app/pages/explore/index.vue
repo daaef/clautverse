@@ -11,9 +11,13 @@ useSeoMeta({
 
 // Lazy on purpose: the page opens at once and each block fills in (with a skeleton) as its data arrives, instead of
 // the old page staying frozen on screen while three requests run one after another. The three requests also run in parallel.
-const { data: discover, status: discoverStatus, error: discoverError, refresh: reloadDiscover } = useFetch<{ sections: DiscoverSection[] }>('/api/discover', { lazy: true })
-const { data: banners, status: bannerStatus } = useFetch<Page<Banner>>('/api/banners', { lazy: true })
-const { data: parties, status: partyStatus } = useFetch<Page<WatchPartyItem>>('/api/watch-parties', { query: { status: 'upcoming', limit: 12 }, lazy: true })
+// They also show the last copy we hold (or one warmed up in the background) straight away and refresh it quietly (useSwrFetch).
+const { data: discover, status: discoverStatus, error: discoverError, refresh: reloadDiscover } = useSwrFetch<{ sections: DiscoverSection[] }>('/api/discover')
+const { data: banners, status: bannerStatus } = useSwrFetch<Page<Banner>>('/api/banners')
+const { data: parties, status: partyStatus } = useSwrFetch<Page<WatchPartyItem>>('/api/watch-parties', { status: 'upcoming', limit: 12 })
+
+const partyRow = useTemplateRef<HTMLElement>('partyRow')
+useDragScroll(partyRow)
 
 const sections = computed(() => discover.value?.sections ?? [])
 const popular = computed(() => sections.value.find(s => s.key === 'popular_communities')?.items ?? [])
@@ -92,7 +96,7 @@ const { data: results, status: searchStatus, error: searchError } = useFetch<Pag
         <h2 id="ex-parties" class="mb-3 text-sm font-semibold text-highlighted">
           Watch Parties
         </h2>
-        <div class="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div ref="partyRow" class="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <WatchPartyBubble v-for="p in parties.items" :key="p.id" :party="p" />
         </div>
       </section>

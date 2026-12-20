@@ -61,3 +61,20 @@ export async function notifyRsvps(tx: DbOrTx, partyId: string, type: string) {
   await tx.execute(sql`insert into notification (user_id, type, data)
     select r.user_id, ${type}, jsonb_build_object('partyId', ${partyId}::text) from watch_party_rsvp r where r.party_id = ${partyId}`)
 }
+
+/** Tells the members (alerts on) that a live watch or watch party is out. The author is left out. */
+export async function notifyPartyPublished(tx: DbOrTx, p: Party, authorId: string | null) {
+  await tx.execute(sql`insert into notification (user_id, type, data)
+    select m.user_id, 'watch_party.created', jsonb_build_object('partyId', ${p.id}::text, 'communityId', ${p.communityId}::text)
+    from membership m where m.community_id = ${p.communityId} and m.status = 'active' and m.alerts_enabled and m.user_id is distinct from ${authorId}`)
+}
+
+/** Tells the Star and the moderators that a member's live watch is waiting. */
+export async function notifyReviewersOfParty(tx: DbOrTx, comm: typeof schema.community.$inferSelect, p: Party) {
+  const reviewers = new Set<string>((await tx.select({ id: schema.communityModerator.userId }).from(schema.communityModerator).where(eq(schema.communityModerator.communityId, comm.id))).map(r => r.id))
+  if (comm.ownerTalentId) {
+    const [t] = await tx.select({ userId: schema.talent.userId }).from(schema.talent).where(eq(schema.talent.id, comm.ownerTalentId)).limit(1)
+    if (t?.userId) reviewers.add(t.userId)
+  }
+  for (const userId of reviewers) await tx.insert(schema.notification).values({ userId, type: 'watch_party.pending_review', data: { partyId: p.id, communityId: p.communityId } })
+}

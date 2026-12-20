@@ -143,6 +143,22 @@ export const communityModerator = pgTable('community_moderator', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, t => [primaryKey({ columns: [t.communityId, t.userId] })])
 
+// Feedback sent from the More page ("Send Feedback"). Read by admins.
+export const feedback = pgTable('feedback', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+  kind: text('kind', { enum: ['idea', 'problem', 'other'] }).notNull(),
+  message: text('message').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [index('feedback_created_idx').on(t.createdAt, t.id)])
+
+// Posts a fan saved ("Bookmark"). Only the fan sees their own list.
+export const dropBookmark = pgTable('drop_bookmark', {
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  dropId: uuid('drop_id').notNull().references(() => drop.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.userId, t.dropId] }), index('drop_bookmark_user_idx').on(t.userId, t.createdAt)])
+
 export const talentApplication = pgTable('talent_application', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
@@ -365,7 +381,10 @@ export const watchParty = pgTable('watch_party', {
   endsAt: timestamp('ends_at', { withTimezone: true }),
   timeZone: text('time_zone').notNull(),
   link: text('link'),
-  status: text('status', { enum: ['scheduled', 'live', 'ended', 'cancelled'] }).notNull().default('scheduled'),
+  // Fans may add a live watch (an external link to a match or a show); it waits for the Star or a moderator.
+  status: text('status', { enum: ['scheduled', 'live', 'ended', 'cancelled', 'pending_review', 'rejected'] }).notNull().default('scheduled'),
+  reviewedBy: text('reviewed_by'),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   rsvpCount: integer('rsvp_count').notNull().default(0),
   reminderSentAt: timestamp('reminder_sent_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

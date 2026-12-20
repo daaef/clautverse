@@ -1,20 +1,23 @@
-import { and, asc, desc, eq, gt, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 // MIS-01: active = approved & not expired (deadline asc nulls last); others createdAt desc.
-const query = z.object({ communityId: z.uuid().optional(), status: z.enum(['active', 'expired', 'pending', 'rejected']).default('active'), ...pageQuery })
+// `mine` limits the list to communities the signed-in fan has joined (the Missions screen).
+const query = z.object({ communityId: z.uuid().optional(), mine: z.stringbool().optional(), status: z.enum(['active', 'expired', 'pending', 'rejected']).default('active'), ...pageQuery })
 
 export default defineEventHandler(async (event) => {
   const viewer = await optionalUser(event)
-  const { communityId, status, limit, cursor } = readQuery(event, query)
+  const { communityId, mine, status, limit, cursor } = readQuery(event, query)
+  if (mine && !viewer) throw apiError('UNAUTHENTICATED', 'Sign in to see your missions.')
   let staff = isAdmin(viewer)
   if (communityId) {
     const comm = await loadVisibleCommunity(communityId, viewer)
     staff ||= await canModerate(comm, viewer)
   }
-  const scope = `missions-${communityId ?? 'all'}-${status}`
+  const scope = `missions-${communityId ?? 'all'}-${mine ? 'mine' : 'any'}-${status}`
   const ms = schema.mission
-  const visible = and(communityId ? eq(ms.communityId, communityId) : undefined, isAdmin(viewer) ? undefined : eq(schema.community.status, 'active'))
+  const visible = and(communityId ? eq(ms.communityId, communityId) : undefined,
+    mine ? inArray(ms.communityId, useDb().select({ id: schema.membership.communityId }).from(schema.membership).where(and(eq(schema.membership.userId, viewer!.id), eq(schema.membership.status, 'active')))) : undefined, isAdmin(viewer) ? undefined : eq(schema.community.status, 'active'))
   let where
   let order
   let key: (m: typeof ms.$inferSelect) => Record<string, unknown>
@@ -36,12 +39,12 @@ export default defineEventHandler(async (event) => {
     order = [desc(ms.createdAt), desc(ms.id)]
     key = m => ({ t: m.createdAt.toISOString(), id: m.id })
   }
-  const rows = await useDb().select({ mission: ms, creator: schema.user }).from(ms)
+  const rows = await useDb().select({ mission: ms, creator: schema.user, community: schema.community }).from(ms)
     .innerJoin(schema.community, eq(schema.community.id, ms.communityId))
     .leftJoin(schema.user, eq(schema.user.id, ms.creatorId))
     .where(and(visible, where)).orderBy(...order).limit(limit + 1)
   const ids = rows.map(r => r.mission.id)
-  const mine = await viewerCompletions(viewer?.id, ids)
+  const myDone = await viewerCompletions(viewer?.id, ids)
   const done = await approvedCounts(ids)
-  return toPage(rows, limit, scope, r => key(r.mission), r => missionView(r.mission, r.creator, mine.get(r.mission.id) ?? null, done.get(r.mission.id) ?? 0))
+  return toPage(rows, limit, scope, r => key(r.mission), r => ({ ...missionView(r.mission, r.creator, myDone.get(r.mission.id) ?? null, done.get(r.mission.id) ?? 0), community: { id: r.community.id, slug: r.community.slug, name: r.community.name, imageUrl: r.community.imageUrl } }))
 })

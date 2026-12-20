@@ -6,6 +6,7 @@ defineProps<{ banners: Banner[] }>()
 const gate = useAccountGate()
 const track = useTemplateRef<HTMLElement>('track')
 const active = ref(0)
+useDragScroll(track, { snap: 'page' })
 
 function onScroll() {
   const el = track.value
