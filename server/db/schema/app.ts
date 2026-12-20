@@ -313,6 +313,10 @@ export const mission = pgTable('mission', {
   deadline: timestamp('deadline', { withTimezone: true }),
   // How many fans the Star hopes will complete it (the "Target: 1000" on the card). Optional: without one there is no progress bar.
   targetCount: integer('target_count'),
+  // How it is completed. self: the fan says so (with proof, or reviewed). post: the app sees the fan publish a post in the
+  // community. reply: the app sees the fan reply to `targetDropId`. For post and reply nobody has to be trusted or review anything.
+  kind: text('kind', { enum: ['self', 'post', 'reply'] }).notNull().default('self'),
+  targetDropId: uuid('target_drop_id').references(() => drop.id, { onDelete: 'set null' }),
   status: text('status', { enum: ['pending', 'approved', 'rejected', 'closed'] }).notNull().default('approved'),
   review: text('review', { enum: ['auto', 'owner'] }).notNull(),
   proof: text('proof', { enum: ['none', 'link', 'text'] }).notNull(),

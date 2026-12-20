@@ -12,20 +12,22 @@ useSeoMeta({ title: 'Welcome · Clautverse' })
 type Step = 'interest' | 'country' | 'show' | 'season' | 'fave'
 
 const notify = useNotify()
-const { data: categories } = await useFetch<{ items: OnboardingCategory[] }>('/api/categories')
-const { data: saved } = await useFetch<OnboardingState>('/api/onboarding') // resume where the fan stopped
+// Nothing is awaited: the page opens at once, the interests show as placeholders, and the fan's saved progress is
+// applied the moment it arrives (it is already there on a first load from the server).
+const { data: categories } = useFetch<{ items: OnboardingCategory[] }>('/api/categories', { lazy: true })
+const { data: saved } = useFetch<OnboardingState>('/api/onboarding', { lazy: true }) // resume where the fan stopped
 
 // Interests: one or more. The first one picked (the primary) is what the country, show, season and Fave steps follow.
-const categoryIds = ref<string[]>(saved.value?.selections.categoryIds ?? [])
+const categoryIds = ref<string[]>([])
 const categoryId = computed(() => categoryIds.value[0] ?? null)
 // Interests that are not open yet which the fan asked to hear about.
-const notifyIds = ref<string[]>(saved.value?.selections.notifyCategoryIds ?? [])
-const countryId = ref<string | null>(saved.value?.selections.countryId ?? null)
-const showId = ref<string | null>(saved.value?.selections.showIds[0] ?? null)
-const seasonId = ref<string | null>(saved.value?.selections.seasonIds[0] ?? null)
-const talentIds = ref<string[]>(saved.value?.selections.talentIds ?? [])
+const notifyIds = ref<string[]>([])
+const countryId = ref<string | null>(null)
+const showId = ref<string | null>(null)
+const seasonId = ref<string | null>(null)
+const talentIds = ref<string[]>([])
 
-const step = ref<Step>(categoryId.value ? 'country' : 'interest')
+const step = ref<Step>('interest')
 const trail = ref<Step[]>([]) // where Back goes
 const busy = ref(false)
 const welcomeOpen = ref(false)
@@ -57,7 +59,24 @@ const loaders: Record<Step, () => Promise<void> | void> = {
   season: () => loadSeasons(),
   fave: () => loadStars(),
 }
-if (step.value !== 'interest') loaders[step.value]()
+// Pick up where the fan stopped, once, and only if they have not already started choosing on this visit.
+let restored = false
+watch(saved, (value) => {
+  if (!value || restored) return
+  restored = true
+  if (categoryIds.value.length) return
+  const s = value.selections
+  categoryIds.value = s.categoryIds
+  notifyIds.value = s.notifyCategoryIds
+  countryId.value = s.countryId
+  showId.value = s.showIds[0] ?? null
+  seasonId.value = s.seasonIds[0] ?? null
+  talentIds.value = s.talentIds
+  if (s.categoryIds[0]) {
+    step.value = 'country'
+    void loaders.country()
+  }
+}, { immediate: true })
 
 // What the picked Stars unlock (shown beside the Fave step): the communities they own, found by the API.
 const { data: unlockData, execute: loadUnlocks } = useFetch<{ items: { id: string, name: string, imageUrl: string | null }[] }>('/api/communities', {
@@ -217,8 +236,12 @@ const goHome = () => navigateTo('/')
     <Transition name="ob-step" mode="out-in">
       <!-- 1. Interest (required: no Skip) -->
       <OnboardingShell v-if="step === 'interest'" key="interest" :step="1" :steps="STEPS" title="What are you into?" subtitle="Pick your interests to discover people, communities, and experiences you'll love." hint="Sets what you see first. Tap again to undo.">
+        <div v-if="!categories" class="flex flex-wrap gap-3" aria-busy="true">
+          <USkeleton v-for="n in 8" :key="n" class="h-11 w-28 rounded-full" />
+        </div>
         <InterestPicker
-            :categories="categories?.items ?? []"
+            v-else
+            :categories="categories.items"
             :selected="categoryIds"
             :notify="notifyIds"
             notifiable

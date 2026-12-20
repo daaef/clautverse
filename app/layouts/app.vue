@@ -5,7 +5,6 @@ const route = useRoute()
 const session = useSession()
 const gate = useAccountGate()
 const notify = useNotify()
-const signingOut = ref(false)
 const showRail = computed(() => route.meta.rail !== false)
 
 interface NavItem { label: string, icon: string, activeIcon?: string, to?: string, soon?: string }
@@ -30,35 +29,15 @@ function onSoon(item: NavItem) {
   gate.run(() => notify.info('Coming soon', item.soon))
 }
 
-async function signOut() {
-  signingOut.value = true
-  try {
-    await useAuthClient().signOut()
-    session.value = null
-    // Full reload on purpose: nothing from the signed-in app stays in memory or in the back/forward cache.
-    window.location.assign('/')
-  }
-  catch (e) {
-    notify.error('Could not sign you out', e)
-    signingOut.value = false
-  }
-}
-
-// The More menu (desktop rail, and guests on a phone). Signed in, the phone tab opens the More page instead.
-const { account, info } = useMoreLinks()
-const moreItems = computed(() => session.value
-  ? [
-      account.map(l => ({ label: l.label, icon: l.icon, to: l.to })),
-      [{ label: 'Saved', icon: 'i-cv-saved', to: '/saved' }, ...info.map(l => ({ label: l.label, icon: l.icon, to: l.to }))],
-      [{ label: 'Sign out', icon: 'i-lucide-log-out', onSelect: signOut }],
-    ]
-  : [
-      [
-        { label: 'Sign in', icon: 'i-lucide-log-in', to: '/auth/sign-in' },
-        { label: 'Create an account', icon: 'i-lucide-user-plus', to: '/auth/sign-up' },
-      ],
-      info.filter(l => l.to !== '/feedback').map(l => ({ label: l.label, icon: l.icon, to: l.to })),
-    ])
+// The More menu is only for guests (sign in, policies). Signed in, More is the /more page, on desktop and on a phone.
+const { info } = useMoreLinks()
+const moreItems = [
+  [
+    { label: 'Sign in', icon: 'i-lucide-log-in', to: '/auth/sign-in' },
+    { label: 'Create an account', icon: 'i-lucide-user-plus', to: '/auth/sign-up' },
+  ],
+  info.filter(l => l.to !== '/feedback').map(l => ({ label: l.label, icon: l.icon, to: l.to })),
+]
 
 // Rail rows: the icon stays put; the name fades in when the rail opens.
 const railItem = 'flex h-12 items-center gap-4 rounded-full px-3.5 font-medium whitespace-nowrap'
@@ -150,8 +129,13 @@ const itemClass = (active: boolean) => active
       </button>
 
       <div class="mt-auto">
-        <UDropdownMenu :items="moreItems" :content="{ side: 'top', align: 'start' }">
-          <button type="button" :class="[railItem, 'w-full', itemClass(onMore)]" :aria-current="onMore ? 'page' : undefined">
+        <!-- Signed in: More is the /more page. A guest has no account pages, so they get the short menu (sign in, policies). -->
+        <NuxtLink v-if="session" to="/more" :class="[railItem, 'w-full', itemClass(onMore)]" :aria-current="onMore ? 'page' : undefined">
+          <UIcon name="i-cv-more" class="size-6 shrink-0" />
+          <span :class="railLabel">More</span>
+        </NuxtLink>
+        <UDropdownMenu v-else :items="moreItems" :content="{ side: 'top', align: 'start' }">
+          <button type="button" :class="[railItem, 'w-full', itemClass(false)]">
             <UIcon name="i-cv-more" class="size-6 shrink-0" />
             <span :class="railLabel">More</span>
           </button>

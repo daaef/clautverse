@@ -24,6 +24,7 @@ const navigationBarColor = 'linear-gradient(to right, var(--ui-primary), var(--u
       :throttle="0"
     />
     <DemoBadge />
+    <ProblemModal />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

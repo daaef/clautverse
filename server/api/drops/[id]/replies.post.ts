@@ -33,6 +33,7 @@ export default defineEventHandler(async (event) => {
     // Don't surface a blocked author's reply to someone who blocked them.
     if (parent?.authorId && parent.authorId !== u.id && !(await blockedAuthorIds(parent.authorId, tx)).has(u.id))
       await notify(tx, parent.authorId, 'reply.replied', { dropId: id, replyId: row!.id, parentReplyId: parent.id })
+    await completeMissionsFor(tx, u.id, r.drop.communityId, { kind: 'reply', dropId: id }) // "reply to this post" missions finish by themselves
     return row!
   })
   setResponseStatus(event, 201)

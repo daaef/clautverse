@@ -4,16 +4,17 @@ import { TIERS } from '~~/shared/utils/tiers'
 
 definePageMeta({ layout: 'app', rail: false })
 const slug = String(useRoute().params.slug)
-const { data: community } = await useSwrFetch<{ id: string, name: string }>(`/api/communities/slug/${slug}`, {}, { blocking: true })
-if (!community.value) throw createError({ statusCode: 404, statusMessage: 'Community not found', fatal: true })
-const { data: me, status, error } = await useFetch<{
+// Nothing is awaited: the page opens with a skeleton, finds the community (from the cache when we have it), then loads my profile.
+const { data: community } = useSwrFetch<{ id: string, name: string }>(`/api/communities/slug/${slug}`)
+const { data: me, status, error, execute } = useFetch<{
   lane: { code: string, name: string } | null
   xp: number
   tier: { key: string, name: string, blurb: string, next: { name: string, minXp: number } | null, progress: number }
   badges: { key: string, name: string, earned: boolean }[]
   activity: { posts: number, missions: number, xp: number }
-}>(`/api/communities/${community.value.id}/me`, { lazy: true, key: `cprofile-${slug}` })
-useSeoMeta({ title: `My profile in ${community.value.name} · Clautverse` })
+}>(() => `/api/communities/${community.value?.id}/me`, { immediate: false, watch: false, key: `cprofile-${slug}` })
+watch(community, (c) => { if (c) void execute() }, { immediate: true })
+useSeoMeta({ title: () => `My profile${community.value ? ` in ${community.value.name}` : ''} · Clautverse` })
 
 const session = useSession()
 const name = computed(() => session.value?.displayName ?? (session.value?.username ? `@${session.value.username}` : 'You'))
@@ -24,7 +25,7 @@ const artFor = (key: string) => TIERS.find(t => t.key === key)?.art
 <template>
   <div>
     <PageHeader title="Community Profile" :back-to="`/communities/${slug}`" />
-    <div v-if="status === 'pending' && !me" class="flex flex-col gap-3" aria-busy="true">
+    <div v-if="!me && status !== 'error'" class="flex flex-col gap-3" aria-busy="true">
       <USkeleton class="h-20 w-full rounded-xl" />
       <USkeleton class="h-28 w-full rounded-xl" />
     </div>

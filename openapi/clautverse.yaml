@@ -2674,6 +2674,17 @@ paths:
                   type: string
                   example: 2026-12-05T19:00:00+01:00
                   format: date-time
+                kind:
+                  type: string
+                  enum:
+                    - self
+                    - post
+                    - reply
+                  description: "self: the fan reports it (proof or review per completionPolicy). post: the app completes it when the fan publishes a post in the community. reply: the app completes it when the fan replies to targetDropId. post and reply need no proof or review, and POST /api/missions/:id/completions answers 409 for them."
+                targetDropId:
+                  type: string
+                  format: uuid
+                  description: "Required for kind reply: a post in this community."
                 targetCount:
                   type: integer
                   minimum: 1

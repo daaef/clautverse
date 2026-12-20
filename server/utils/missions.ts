@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 type Mission = typeof schema.mission.$inferSelect
@@ -33,6 +33,7 @@ export const completionView = (c: Completion) => ({
 
 export const missionView = (m: Mission, creator: UserLite | null, viewerCompletion: Completion | null = null, completedCount = 0) => ({
   id: m.id, communityId: m.communityId, creator: creator ? publicUser(creator) : null, title: m.title, description: m.description,
+  kind: m.kind, targetDropId: m.targetDropId,
   xpReward: m.xpReward, deadline: m.deadline?.toISOString() ?? null, status: missionStatus(m),
   // Progress for the card: fans whose completion was approved, against the optional target the creator set.
   targetCount: m.targetCount, completedCount,
@@ -95,3 +96,25 @@ export const badgePatch = z.object({
   active: z.boolean().optional(),
 }).strict()
 export const badgeBody = badgePatch.extend({ name: z.string().trim().min(1).max(60), communityId: z.uuid().optional() }).omit({ active: true })
+
+/**
+ * Missions that complete themselves: when a fan does the thing the mission asks for (publishes a post in the community,
+ * or replies to a given post), the app sees it and completes the mission. Nobody has to be trusted or to review it.
+ * Safe to call more than once: a fan completes a mission once.
+ */
+export async function completeMissionsFor(tx: DbOrTx, userId: string, communityId: string, trigger: { kind: 'post' } | { kind: 'reply', dropId: string }) {
+  const ms = schema.mission
+  const mc = schema.missionCompletion
+  const open = await tx.select().from(ms).where(and(
+    eq(ms.communityId, communityId), eq(ms.status, 'approved'), eq(ms.kind, trigger.kind),
+    or(isNull(ms.deadline), gt(ms.deadline, sql`now()`)),
+    trigger.kind === 'reply' ? eq(ms.targetDropId, trigger.dropId) : undefined,
+  ))
+  for (const m of open) {
+    const [row] = await tx.insert(mc).values({ missionId: m.id, userId, status: 'approved', reviewedAt: new Date() }).onConflictDoNothing().returning()
+    if (!row) continue // already completed
+    const xp = await grantXp(tx, { userId, amount: m.xpReward, sourceType: 'mission_completion', sourceId: row.id })
+    await tx.update(mc).set({ xpTransactionId: xp.id }).where(eq(mc.id, row.id))
+    await tx.insert(schema.notification).values({ userId, type: 'mission.completion_approved', data: { missionId: m.id, completionId: row.id, communityId, xp: m.xpReward } })
+  }
+}

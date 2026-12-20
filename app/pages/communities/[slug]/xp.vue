@@ -2,16 +2,17 @@
 // XP Earned in this community: the total, and what each point came from.
 definePageMeta({ layout: 'app', rail: false })
 const slug = String(useRoute().params.slug)
-const { data: community } = await useSwrFetch<{ id: string, name: string }>(`/api/communities/slug/${slug}`, {}, { blocking: true })
-if (!community.value) throw createError({ statusCode: 404, statusMessage: 'Community not found', fatal: true })
-const { data: me, status } = await useFetch<{ xp: number, xpEntries: { amount: number, title: string, createdAt: string }[] }>(`/api/communities/${community.value.id}/me`, { lazy: true, key: `cxp-${slug}` })
-useSeoMeta({ title: `XP Earned in ${community.value.name} · Clautverse` })
+// Nothing is awaited: the page opens with a skeleton, finds the community (from the cache when we have it), then loads the XP.
+const { data: community } = useSwrFetch<{ id: string, name: string }>(`/api/communities/slug/${slug}`)
+const { data: me, status, execute } = useFetch<{ xp: number, xpEntries: { amount: number, title: string, createdAt: string }[] }>(() => `/api/communities/${community.value?.id}/me`, { immediate: false, watch: false, key: `cxp-${slug}` })
+watch(community, (c) => { if (c) void execute() }, { immediate: true })
+useSeoMeta({ title: () => `XP Earned${community.value ? ` in ${community.value.name}` : ''} · Clautverse` })
 </script>
 
 <template>
   <div>
     <PageHeader title="XP Earned" :back-to="`/communities/${slug}/me`" />
-    <div v-if="status === 'pending' && !me" aria-busy="true">
+    <div v-if="!me && status !== 'error'" aria-busy="true">
       <USkeleton class="h-16 w-full rounded-xl" />
     </div>
     <template v-else-if="me">
