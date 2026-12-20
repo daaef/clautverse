@@ -12,6 +12,7 @@ export default defineEventHandler(async (event) => {
     const [updated] = await tx.update(schema.drop).set({ status: 'published', publishAt: now, reviewedBy: u.id, reviewedAt: now })
       .where(eq(schema.drop.id, id)).returning()
     await decidePendingPost(tx, u, updated!, 'post.approved', r.drop.reviewReason)
+    if (updated!.authorId) await completeMissionsFor(tx, updated!.authorId, updated!.communityId, { kind: 'post' })
     return updated!
   })
   const r = await loadDrop(id, u)

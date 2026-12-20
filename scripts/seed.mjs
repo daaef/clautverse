@@ -170,7 +170,9 @@ const LIKES = {
 
 // [key, community, creator, title, description, xp, deadline days ahead (negative = past), status, review, proof]
 const MISSIONS = [
-  ['m-ada-1', 'ada', 'ada_official', 'Introduce yourself', 'Reply to the welcome drop with your favourite moment.', 10, null, 'approved', 'auto', 'none'],
+  // kind: 'reply' finishes when the fan replies to that post (the app sees it); 'post' when they post in the community.
+  ['m-ada-1', 'ada', 'ada_official', 'Introduce yourself', 'Reply to the welcome post and tell us your favourite moment.', 10, null, 'approved', 'auto', 'none', 'reply', 'ada-1'],
+  ['m-ada-4', 'ada', 'ada_official', 'Say hi to the fans', 'Write your first fan post in the community.', 15, null, 'approved', 'auto', 'none', 'post', null],
   ['m-ada-2', 'ada', 'ada_official', 'Cook the jollof', 'Cook the jollof from my recipe card and share a photo link.', 50, 7, 'approved', 'owner', 'link'],
   ['m-ada-3', 'ada', 'ada_official', 'Reunion live-chat', 'Join the reunion watch party.', 20, -1, 'approved', 'auto', 'none'],
   ['m-bisi-1', 'bisi', 'bisi_official', 'Recreate a look', 'Recreate one challenge outfit and describe it.', 40, 10, 'approved', 'owner', 'text'],
@@ -300,11 +302,11 @@ await sql.begin(async (tx) => {
   await tx`insert into app_setting (key, value, updated_by) values ('xp_rules', ${tx.json({ missionXpMin: 5, missionXpMax: 100 })}, ${uid('demo_admin')}) on conflict (key) do nothing`
 
   const xpOf = {}
-  for (const [key, c, creator, title, description, xp, deadline, status, review, proof] of MISSIONS) {
+  for (const [key, c, creator, title, description, xp, deadline, status, review, proof, kind = 'self', target = null] of MISSIONS) {
     xpOf[key] = xp
-    await tx`insert into mission (id, community_id, creator_id, title, description, xp_reward, deadline, status, review, proof, created_at)
+    await tx`insert into mission (id, community_id, creator_id, title, description, xp_reward, deadline, status, review, proof, kind, target_drop_id, created_at)
       values (${id(`mission:${key}`)}, ${id(`community:${c}`)}, ${uid(creator)}, ${title}, ${description}, ${xp}, ${deadline === null ? null : ahead(deadline)},
-        ${status}, ${review}, ${proof}, ${ago(10)}) on conflict (id) do nothing`
+        ${status}, ${review}, ${proof}, ${kind}, ${target ? id(`drop:${target}`) : null}, ${ago(10)}) on conflict (id) do update set kind = excluded.kind, target_drop_id = excluded.target_drop_id, description = excluded.description`
   }
   // A target on a few missions, for the progress bar on the card.
   for (const [key, target] of Object.entries({ 'm-ada-2': 1000, 'm-bisi-1': 500, 'm-chidi-1': 200 }))

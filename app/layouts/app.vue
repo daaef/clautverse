@@ -5,7 +5,6 @@ const route = useRoute()
 const session = useSession()
 const gate = useAccountGate()
 const notify = useNotify()
-const signingOut = ref(false)
 const showRail = computed(() => route.meta.rail !== false)
 
 interface NavItem { label: string, icon: string, activeIcon?: string, to?: string, soon?: string }
@@ -14,6 +13,13 @@ const nav: NavItem[] = [
   { label: 'Missions', icon: 'i-cv-missions-outline', activeIcon: 'i-cv-missions', to: '/missions' },
   { label: 'Discover', icon: 'i-cv-discover', to: '/explore' },
 ]
+// Which item the current page belongs to. Notifications has its own rail item; everything under More (profile, settings,
+// help, saved…) lights up More. The phone header keeps its own bell and profile circles, which light up on their own pages.
+const onNotifications = computed(() => route.path === '/notifications')
+const onProfile = computed(() => route.path === '/settings/profile')
+const MORE_PAGES = ['/more', '/settings', '/privacy', '/terms', '/help', '/feedback', '/apply', '/saved']
+const onMore = computed(() => MORE_PAGES.some(p => route.path === p || route.path.startsWith(`${p}/`)))
+
 const iconFor = (item: NavItem) => (isActive(item) && item.activeIcon) || item.icon
 const isActive = (item: NavItem) => item.to === '/'
   ? route.path === '/'
@@ -23,35 +29,15 @@ function onSoon(item: NavItem) {
   gate.run(() => notify.info('Coming soon', item.soon))
 }
 
-async function signOut() {
-  signingOut.value = true
-  try {
-    await useAuthClient().signOut()
-    session.value = null
-    // Full reload on purpose: nothing from the signed-in app stays in memory or in the back/forward cache.
-    window.location.assign('/')
-  }
-  catch (e) {
-    notify.error('Could not sign you out', e)
-    signingOut.value = false
-  }
-}
-
-// The More menu (desktop rail, and guests on a phone). Signed in, the phone tab opens the More page instead.
-const { account, info } = useMoreLinks()
-const moreItems = computed(() => session.value
-  ? [
-      account.map(l => ({ label: l.label, icon: l.icon, to: l.to })),
-      [{ label: 'Saved', icon: 'i-cv-saved', to: '/saved' }, ...info.map(l => ({ label: l.label, icon: l.icon, to: l.to }))],
-      [{ label: 'Sign out', icon: 'i-lucide-log-out', onSelect: signOut }],
-    ]
-  : [
-      [
-        { label: 'Sign in', icon: 'i-lucide-log-in', to: '/auth/sign-in' },
-        { label: 'Create an account', icon: 'i-lucide-user-plus', to: '/auth/sign-up' },
-      ],
-      info.filter(l => l.to !== '/feedback').map(l => ({ label: l.label, icon: l.icon, to: l.to })),
-    ])
+// The More menu is only for guests (sign in, policies). Signed in, More is the /more page, on desktop and on a phone.
+const { info } = useMoreLinks()
+const moreItems = [
+  [
+    { label: 'Sign in', icon: 'i-lucide-log-in', to: '/auth/sign-in' },
+    { label: 'Create an account', icon: 'i-lucide-user-plus', to: '/auth/sign-up' },
+  ],
+  info.filter(l => l.to !== '/feedback').map(l => ({ label: l.label, icon: l.icon, to: l.to })),
+]
 
 // Rail rows: the icon stays put; the name fades in when the rail opens.
 const railItem = 'flex h-12 items-center gap-4 rounded-full px-3.5 font-medium whitespace-nowrap'
@@ -85,6 +71,7 @@ const itemClass = (active: boolean) => active
             color="neutral"
             variant="ghost"
             class="relative size-10 justify-center rounded-full p-0"
+            :class="onNotifications ? 'bg-accented' : ''"
             aria-label="Notifications"
             @click="gate.run(() => navigateTo('/notifications'))"
         >
@@ -95,6 +82,7 @@ const itemClass = (active: boolean) => active
             color="neutral"
             variant="ghost"
             class="size-10 justify-center rounded-full p-0"
+            :class="onProfile ? 'bg-accented' : ''"
             aria-label="Profile"
             @click="gate.run(() => navigateTo('/settings/profile'))"
         >
@@ -132,20 +120,21 @@ const itemClass = (active: boolean) => active
         </button>
       </template>
 
-      <button type="button" :class="[railItem, itemClass(false)]" @click="gate.run(() => navigateTo('/notifications'))">
+      <button type="button" :class="[railItem, itemClass(onNotifications)]" :aria-current="onNotifications ? 'page' : undefined" @click="gate.run(() => navigateTo('/notifications'))">
         <span class="relative shrink-0">
           <UIcon name="i-cv-notification" class="size-6" />
           <span v-if="unread" class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-brand-purple" aria-hidden="true" />
         </span>
         <span :class="railLabel">Notifications<span v-if="unread" class="sr-only"> ({{ unread }} unread)</span></span>
       </button>
-      <button type="button" :class="[railItem, itemClass(false)]" @click="gate.run(() => navigateTo('/settings/profile'))">
-        <UIcon name="i-cv-profile" class="size-6 shrink-0" />
-        <span :class="railLabel">Profile</span>
-      </button>
 
       <div class="mt-auto">
-        <UDropdownMenu :items="moreItems" :content="{ side: 'top', align: 'start' }">
+        <!-- Signed in: More is the /more page. A guest has no account pages, so they get the short menu (sign in, policies). -->
+        <NuxtLink v-if="session" to="/more" :class="[railItem, 'w-full', itemClass(onMore)]" :aria-current="onMore ? 'page' : undefined">
+          <UIcon name="i-cv-more" class="size-6 shrink-0" />
+          <span :class="railLabel">More</span>
+        </NuxtLink>
+        <UDropdownMenu v-else :items="moreItems" :content="{ side: 'top', align: 'start' }">
           <button type="button" :class="[railItem, 'w-full', itemClass(false)]">
             <UIcon name="i-cv-more" class="size-6 shrink-0" />
             <span :class="railLabel">More</span>
@@ -193,9 +182,9 @@ const itemClass = (active: boolean) => active
           </button>
         </li>
         <li v-if="session">
-          <NuxtLink to="/more" class="flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium" :class="itemClass(route.path === '/more')">
+          <NuxtLink to="/more" class="flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium" :class="itemClass(onMore)">
             <UIcon name="i-cv-more" class="size-5" />
-            <span :class="route.path === '/more' ? '' : 'sr-only'">More</span>
+            <span :class="onMore ? '' : 'sr-only'">More</span>
           </NuxtLink>
         </li>
         <li v-else>

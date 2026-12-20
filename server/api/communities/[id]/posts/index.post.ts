@@ -40,6 +40,7 @@ export default defineEventHandler(async (event) => {
     }).returning()
     await saveIdempotent(tx, u.id, 'post.create', key, row!.id)
     if (heldFor) await notifyStarOfPendingPost(tx, comm, row!)
+    else await completeMissionsFor(tx, u.id, comm.id, { kind: 'post' }) // "post in the community" missions finish by themselves
     return row!
   })
   const [tal] = comm.ownerTalentId ? await useDb().select().from(schema.talent).where(eq(schema.talent.id, comm.ownerTalentId)).limit(1) : []

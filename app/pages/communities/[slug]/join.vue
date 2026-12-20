@@ -5,21 +5,21 @@ import type { CommunityDetail } from '~/types/explore'
 
 definePageMeta({ layout: 'focus' })
 
-const route = useRoute()
-const slug = String(route.params.slug)
+const slug = String(useRoute().params.slug)
 const notify = useNotify()
-const { data: community, error } = await useSwrFetch<CommunityDetail>(`/api/communities/slug/${slug}`, {}, { blocking: true })
-if (error.value || !community.value) {
-  throw createError({ statusCode: 404, statusMessage: 'Community not found', fatal: true })
-}
-const c = community.value
-useSeoMeta({ title: `Join ${c.name} · Clautverse`, robots: 'noindex' })
+// Lazy: the lane screen opens at once; the community row fills in (and Join waits for it) when it arrives.
+const { data: community, error } = useSwrFetch<CommunityDetail>(`/api/communities/slug/${slug}`)
+const c = computed(() => community.value)
+useSeoMeta({ title: () => c.value ? `Join ${c.value.name} · Clautverse` : 'Join · Clautverse', robots: 'noindex' })
 
+const problem = useProblem()
+watch(error, (e) => {
+  if (e) problem.show({ title: 'We could not open this community', message: 'It may have been removed, or the connection dropped.', backTo: '/explore' })
+}, { immediate: true })
 // Already a member: nothing to pick, go to the community.
-if (c.viewerMembership?.status === 'active') await navigateTo(`/communities/${slug}`, { replace: true })
+watch(c, (value) => { if (value?.viewerMembership?.status === 'active') void navigateTo(`/communities/${slug}`, { replace: true }) }, { immediate: true })
 
 const lane = ref<LaneCode | null>(null)
-const joining = ref(false)
 const infoOpen = ref(false)
 const pulse = ref(0)
 const picked = computed(() => LANES.find(l => l.code === lane.value) ?? null)
@@ -28,29 +28,37 @@ function pick(code: LaneCode) {
   pulse.value++
 }
 
+// Join goes first: the community page opens at once ("Joining…") while the join is saved. If the join fails, the shared
+// pop-up says why and brings the fan back to this screen with their lane still picked.
+const joiningId = useState<string | null>('joining-community', () => null)
+const justJoined = useState<string | null>('just-joined', () => null)
+const { run } = useNavigateFirst()
+const joining = computed(() => !!c.value && joiningId.value === c.value.id)
 async function join() {
-  if (!lane.value) return
-  joining.value = true
-  try {
-    await $fetch(`/api/communities/${c.id}/join`, { method: 'POST', body: { lane: lane.value } })
-    // The community page and the cards read the membership from the API: drop what was cached before joining.
-    clearNuxtData(key => key.includes('/api/communities') || key.includes('/api/discover'))
-    notify.success(`You joined ${c.name}`)
-    await navigateTo(`/communities/${slug}?joined=1`)
-  }
-  catch (e) {
-    const err = parseApiError(e)
+  const target = c.value
+  if (!target || !lane.value || joiningId.value) return
+  const chosen = lane.value
+  joiningId.value = target.id
+  await run({
+    to: `/communities/${slug}`,
+    backTo: `/communities/${slug}/join`,
+    task: async () => { await $fetch<unknown>(`/api/communities/${target.id}/join`, { method: 'POST', body: { lane: chosen } }) },
+    onDone: async () => {
+      // The community page and the cards read the membership from the API: drop what was cached, refresh what is open.
+      clearNuxtData(key => key.includes('/api/communities') || key.includes('/api/discover'))
+      await refreshNuxtData(swrKey(`/api/communities/slug/${slug}`))
+      justJoined.value = slug
+      notify.success(`You joined ${target.name}`)
+    },
     // A fan who was removed (and is still blocked) gets the plain "access denied" of the design, never the reason.
-    if (err.code === 'FORBIDDEN') {
-      useToast().add({ title: 'Access Denied', description: 'You can\'t join this community at the moment.', color: 'error', icon: 'i-lucide-circle-alert' })
-    }
-    else {
-      notify.error('Could not join', e)
-    }
-  }
-  finally {
-    joining.value = false
-  }
+    describe: (e) => {
+      const err = parseApiError(e)
+      return err.code === 'FORBIDDEN'
+        ? { title: 'Access Denied', message: 'You can\'t join this community at the moment.' }
+        : { title: `Could not join ${target.name}`, message: err.message }
+    },
+  })
+  joiningId.value = null
 }
 
 function back() {
@@ -68,7 +76,7 @@ function back() {
       <UButton icon="i-lucide-info" color="neutral" variant="soft" class="size-10 justify-center rounded-full p-0" aria-label="How lanes work" @click="infoOpen = true" />
     </div>
 
-    <NuxtLink :to="`/communities/${slug}`" class="mt-6 flex items-center gap-3">
+    <NuxtLink v-if="c" :to="`/communities/${slug}`" class="mt-6 flex items-center gap-3">
       <UAvatar :src="c.imageUrl ?? undefined" :alt="c.name" size="lg" />
       <span class="flex min-w-0 items-center gap-1.5 font-semibold text-highlighted">
         <span class="truncate">{{ c.name }}</span>
@@ -77,6 +85,10 @@ function back() {
       </span>
       <UIcon name="i-lucide-chevron-right" class="ml-auto size-5 shrink-0 text-muted" aria-hidden="true" />
     </NuxtLink>
+    <div v-else class="mt-6 flex items-center gap-3" aria-busy="true">
+      <USkeleton class="size-10 rounded-full" />
+      <USkeleton class="h-4 w-40" />
+    </div>
 
     <h1 id="join-title" class="mt-6 text-3xl leading-tight font-semibold text-highlighted">
       What kind of fan?
@@ -96,7 +108,7 @@ function back() {
     </div>
 
     <div class="sticky bottom-0 -mx-6 mt-4 bg-linear-to-t from-default via-default to-transparent px-6 pt-6">
-      <UButton label="Join Community" variant="brand" block class="disabled:opacity-40" :disabled="!lane" :loading="joining" @click="join" />
+      <UButton label="Join Community" variant="brand" block class="disabled:opacity-40" :disabled="!lane || !c" :loading="joining" @click="join" />
     </div>
 
     <HowLanesModal v-model:open="infoOpen" />

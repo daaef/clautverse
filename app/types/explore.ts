@@ -27,6 +27,9 @@ export interface MissionItem {
   title: string
   description: string
   xpReward: number
+  /** self: the fan says it is done. post / reply: the app sees the fan do it and completes it by itself. */
+  kind: 'self' | 'post' | 'reply'
+  targetDropId: string | null
   deadline: string | null
   status: 'pending' | 'approved' | 'rejected' | 'closed' | 'expired'
   completionPolicy: { review: 'auto' | 'owner', proof: 'none' | 'link' | 'text' }

@@ -25,7 +25,9 @@ const hrefFor = (n: Note) => (n.community ? `/communities/${n.community.slug}` :
 
 <template>
   <div>
-    <PageHeader title="Notifications" back-to="/" />
+    <PageHeader title="Notifications" back-to="/more">
+      <UButton to="/settings/notifications" icon="i-lucide-settings" color="neutral" variant="soft" class="size-10 justify-center rounded-full p-0" aria-label="Notification settings" />
+    </PageHeader>
     <div v-if="status === 'pending' && !data" class="flex flex-col gap-2" aria-busy="true">
       <USkeleton v-for="n in 4" :key="n" class="h-14 w-full rounded-xl" />
     </div>

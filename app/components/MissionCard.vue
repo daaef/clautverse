@@ -3,12 +3,14 @@
 // Go completes it (or asks for the proof the mission needs). The API decides everything; this only shows the state.
 import type { MissionItem } from '~/types/explore'
 
-const props = defineProps<{ mission: MissionItem }>()
+const props = defineProps<{ mission: MissionItem, communitySlug?: string }>()
 const emit = defineEmits<{ done: [] }>()
 const gate = useAccountGate()
 const notify = useNotify()
 
 const proofOpen = ref(false)
+const confirmOpen = ref(false)
+const slug = computed(() => props.communitySlug ?? (props.mission as MissionItem & { community?: { slug: string } }).community?.slug)
 const link = ref('')
 const text = ref('')
 const loading = ref(false)
@@ -41,9 +43,14 @@ const remaining = computed(() => {
   return days ? `${days}d ${clock}` : clock
 })
 
+// Go takes the fan to the thing the mission asks for. Post and reply missions finish by themselves once the app sees the
+// fan do it; only "self" missions are reported by the fan (with proof, or after a plain confirmation).
 function go() {
   gate.run(() => {
-    if (props.mission.completionPolicy.proof === 'none') void submit()
+    const kind = props.mission.kind
+    if (kind === 'post' && slug.value) return navigateTo(`/communities/${slug.value}?compose=1`)
+    if (kind === 'reply' && slug.value && props.mission.targetDropId) return navigateTo(`/communities/${slug.value}?reply=${props.mission.targetDropId}`)
+    if (props.mission.completionPolicy.proof === 'none') confirmOpen.value = true
     else proofOpen.value = true
   })
 }
@@ -56,6 +63,7 @@ async function submit() {
       body: proof === 'none' ? {} : { proof: proof === 'link' ? { link: link.value.trim() } : { text: text.value.trim() } },
     })
     proofOpen.value = false
+    confirmOpen.value = false
     notify.success(props.mission.completionPolicy.review === 'auto' ? `+${props.mission.xpReward} XP` : 'Sent for review')
     emit('done')
   }
@@ -112,6 +120,18 @@ async function submit() {
       </p>
       <UButton :label="label" variant="brand" size="sm" class="h-9 px-6 text-sm lg:h-9" :disabled="!canGo" :loading="loading && !proofOpen" @click="go" />
     </div>
+
+    <UModal v-model:open="confirmOpen" title="Mark as done?" :ui="{ content: 'max-w-sm rounded-2xl' }">
+      <template #body>
+        <div class="flex flex-col gap-3">
+          <p class="text-sm text-muted">
+            Only say yes if you really did it. You get +{{ mission.xpReward }} XP straight away.
+          </p>
+          <UButton label="Yes, I did it" variant="brand" block :loading="loading" @click="submit" />
+          <UButton label="Not yet" color="neutral" variant="outline" block @click="confirmOpen = false" />
+        </div>
+      </template>
+    </UModal>
 
     <UModal v-model:open="proofOpen" :title="mission.title" :ui="{ content: 'max-w-sm rounded-2xl' }">
       <template #body>
