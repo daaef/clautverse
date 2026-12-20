@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// Notification settings: alerts per community (new posts and watch parties). Each switch saves as you flip it.
+// Notification settings (reached from the bell on the Notifications page): alerts per community (new posts and watch parties). Each switch saves as you flip it.
 import type { CommunityCardData, Page } from '~/types/explore'
 
 definePageMeta({ layout: 'app', rail: false })
-useSeoMeta({ title: 'Notification · Clautverse' })
+useSeoMeta({ title: 'Notification settings · Clautverse' })
 
 const notify = useNotify()
 const { data, status } = useFetch<Page<{ id: string, alertsEnabled: boolean, community: CommunityCardData }>>('/api/me/memberships', { query: { limit: 50 }, lazy: true, key: 'settings-alerts' })
@@ -28,7 +28,7 @@ async function set(m: { id: string, alertsEnabled: boolean }, value: boolean) {
 
 <template>
   <div>
-    <PageHeader title="Notification" />
+    <PageHeader title="Notification settings" back-to="/notifications" />
     <p class="mb-4 text-sm text-muted">
       Choose which communities can alert you about new posts and watch parties.
     </p>

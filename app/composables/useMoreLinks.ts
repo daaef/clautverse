@@ -5,7 +5,7 @@ export function useMoreLinks() {
   const account: MoreLink[] = [
     { label: 'Manage Profile', icon: 'i-cv-profile', to: '/settings/profile' },
     { label: 'Login and Security', icon: 'i-lucide-lock', to: '/settings/security' },
-    { label: 'Notification', icon: 'i-cv-notification', to: '/settings/notifications' },
+    { label: 'Notifications', icon: 'i-cv-notification', to: '/notifications' },
   ]
   const info: MoreLink[] = [
     { label: 'Privacy Policy', icon: 'i-lucide-shield-check', to: '/privacy' },
