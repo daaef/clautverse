@@ -14,11 +14,11 @@ const nav: NavItem[] = [
   { label: 'Missions', icon: 'i-cv-missions-outline', activeIcon: 'i-cv-missions', to: '/missions' },
   { label: 'Discover', icon: 'i-cv-discover', to: '/explore' },
 ]
-// Which item the current page belongs to. On desktop everything under More (notifications, profile, settings, help, saved…)
-// lights up More; the phone header keeps its own bell and profile circles, which light up on their own pages.
+// Which item the current page belongs to. Notifications has its own rail item; everything under More (profile, settings,
+// help, saved…) lights up More. The phone header keeps its own bell and profile circles, which light up on their own pages.
 const onNotifications = computed(() => route.path === '/notifications')
 const onProfile = computed(() => route.path === '/settings/profile')
-const MORE_PAGES = ['/more', '/notifications', '/settings', '/privacy', '/terms', '/help', '/feedback', '/apply', '/saved']
+const MORE_PAGES = ['/more', '/settings', '/privacy', '/terms', '/help', '/feedback', '/apply', '/saved']
 const onMore = computed(() => MORE_PAGES.some(p => route.path === p || route.path.startsWith(`${p}/`)))
 
 const iconFor = (item: NavItem) => (isActive(item) && item.activeIcon) || item.icon
@@ -141,14 +141,19 @@ const itemClass = (active: boolean) => active
         </button>
       </template>
 
+      <button type="button" :class="[railItem, itemClass(onNotifications)]" :aria-current="onNotifications ? 'page' : undefined" @click="gate.run(() => navigateTo('/notifications'))">
+        <span class="relative shrink-0">
+          <UIcon name="i-cv-notification" class="size-6" />
+          <span v-if="unread" class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-brand-purple" aria-hidden="true" />
+        </span>
+        <span :class="railLabel">Notifications<span v-if="unread" class="sr-only"> ({{ unread }} unread)</span></span>
+      </button>
+
       <div class="mt-auto">
         <UDropdownMenu :items="moreItems" :content="{ side: 'top', align: 'start' }">
           <button type="button" :class="[railItem, 'w-full', itemClass(onMore)]" :aria-current="onMore ? 'page' : undefined">
-            <span class="relative shrink-0">
-              <UIcon name="i-cv-more" class="size-6" />
-              <span v-if="unread" class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-brand-purple" aria-hidden="true" />
-            </span>
-            <span :class="railLabel">More<span v-if="unread" class="sr-only"> ({{ unread }} unread notifications)</span></span>
+            <UIcon name="i-cv-more" class="size-6 shrink-0" />
+            <span :class="railLabel">More</span>
           </button>
         </UDropdownMenu>
       </div>
